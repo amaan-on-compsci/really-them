@@ -128,6 +128,7 @@ function personForm(words, done, { value = {}, label } = {}) {
   f.addEventListener('submit', e => { e.preventDefault(); submit() })
   return { f, submit, name }
 }
+const dials = list => list.length ? el('div', { cls: 'dials' }, list.map(p => callLink(p))) : null, backup = () => plan.other && plan.other.n ? [plan.other] : []
 const callLink = p => { const n = tel(p.t); return n ? el('a', { cls: 'dial', href: 'tel:' + n }, up(), el('span', {}, el('b', {}, fill(W.keep.call, p.n)), el('small', {}, p.t))) : el('p', { cls: 'find' }, fill(W.keep.byHand, p.n)) }
 const drawer = (q, list) => el('details', {}, el('summary', {}, q), ...ps(list))
 
@@ -205,15 +206,14 @@ const SCREENS = {
   keep() {
     look('keep', 'noon', true, 4.5); V('people', everyone().length)
     const erase = wire(W.keep.erase, () => { sure.hidden = false; sure.scrollIntoView({ block: 'center' }); sure.firstChild.focus({ preventScroll: true }) }), sure = el('div', { cls: 'sure', hidden: true }, el('p', { tabindex: '-1' }, W.keep.sure), wire(W.keep.yes, () => { try { localStorage.removeItem(KEY) } catch { /* nothing was kept */ } plan = { people: [], other: null, ask: '', agreed: [], done: false }; for (const k in drafts) delete drafts[k]; show('open', { how: 'replace' }) }), wire(W.keep.no, () => { sure.hidden = true; erase.focus() }))
-    const dial = everyone()
     return [h1(W.keep.h), el('p', { cls: 'lead' }, W.keep.lead),
-      el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2, dial.length ? el('div', { cls: 'dials' }, dial.map(p => callLink(p))) : null), el('li', {}, plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none), plan.ask ? el('li', {}, W.keep.s4, el('q', {}, plan.ask)) : null),
+      el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2, dials(plan.people)), el('li', {}, plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none, dials(backup())), plan.ask ? el('li', {}, W.keep.s4, el('q', {}, plan.ask)) : null),
       el('h2', {}, W.keep.promise), el('ul', { role: 'list', cls: 'promised' }, W.never.list.map(t => el('li', {}, t))),
       el('p', { cls: 'note' }, canSave ? W.keep.note : W.keep.unsaved), onward(W.keep.print, () => { paper(); window.print() }), wire(W.keep.picture, picture), el('p', { cls: 'hint' }, W.keep.pictureNote),
       el('div', { cls: 'last' }, el('p', { cls: 'small' }, W.keep.where), wire(W.keep.change, () => show('who')), erase, sure, wire(W.keep.sources, () => show('sources')))]
   },
   help() {
-    look('home', 'mist'); const known = everyone(), out = el('div', { cls: 'report', role: 'status' }), pick = el('div', { cls: 'choices short', role: 'group', 'aria-label': W.help.where })
+    look('home', 'mist'); const out = el('div', { cls: 'report', role: 'status' }), pick = el('div', { cls: 'choices short', role: 'group', 'aria-label': W.help.where })
     W.places.forEach(([n, rows]) => pick.append(el('button', { type: 'button', 'aria-pressed': 'false', on: e => {
       pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)))
       out.replaceChildren(...rows.map(([who, num, href, note]) => el('p', {}, who, num ? el('a', { href, rel: 'noreferrer noopener', target: href.startsWith('tel') ? null : '_blank' }, ...num.split(/(?=\.)(.*)/s).slice(0, 2).flatMap((x, i) => i ? [el('wbr'), x] : x)) : null, note ? el('small', {}, note) : null)))
@@ -221,7 +221,7 @@ const SCREENS = {
     const paid = el('h2', { tabindex: '-1' }, W.help.paidH)
     // a drawing of the call screen, so nobody takes this for a button that ends the call
     const screen = svg('<rect x="2" y="2" width="60" height="108" rx="10" class="case"/><path d="M20 27h24M25 38h14" class="who"/><circle cx="32" cy="84" r="15" class="end"/><g transform="translate(22.500 79) scale(.475)" class="hs">' + HANDSET + '</g>', 'screen', '0 0 64 112')
-    return [el('div', { cls: 'stop' }, screen, el('div', {}, h1(W.help.h), el('p', {}, W.help.how))), ps(W.help.p), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24')), el('p', { cls: 'label' }, W.help.then), el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.help.s[0], known.length ? el('div', { cls: 'dials' }, known.map(p => callLink(p))) : null), el('li', {}, W.help.s[1])), el('p', {}, W.help.land),
+    return [el('div', { cls: 'stop' }, screen, el('div', {}, h1(W.help.h), el('p', {}, W.help.how))), ps(W.help.p), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24')), el('p', { cls: 'label' }, W.help.then), el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.help.s[0], dials(plan.people)), el('li', {}, W.help.s[1], dials(backup()))), el('p', {}, W.help.land),
       paid, ps(W.help.paid), el('p', { cls: 'label' }, W.help.where), pick, out, el('p', { cls: 'note' }, W.help.danger), onward(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
   },
   sources() {

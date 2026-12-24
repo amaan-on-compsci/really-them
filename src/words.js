@@ -2,7 +2,7 @@
 // {name} is replaced with a person's name.
 export default {
   title: 'Really them?',
-  back: 'Back', now: 'It’s happening now', close: 'Close',
+  back: 'Back', now: 'It’s happening now, or just did', close: 'Close',
   open: {
     p: ['A scam can copy a voice now, or your bank’s letter, or a face on a video call.', 'One small habit doesn’t depend on spotting the fake. Learn it together in a few minutes.'],
     go: 'Show us',
@@ -56,7 +56,7 @@ export default {
   },
   keep: {
     h: 'Our plan', lead: 'If a call wants money, a code or a secret',
-    s1: 'Hang up.', s2: 'Ring them back on the number you already have.', s3: 'No answer? Ring {name}.', s3none: 'No answer? Ring someone else who’d know.', s4: 'Can’t hang up? Ask',
+    s1: 'Hang up.', s2: 'Ring the real person, on the number you already have.', s3: 'No answer? Ring {name}.', s3none: 'No answer? Ring someone else who’d know.', s4: 'Can’t hang up? Ask',
     promise: 'We promised', print: 'Print it for the fridge', picture: 'Make a picture to send', pictureNote: 'The picture has only the habit on it, with no names, numbers or question.',
     note: 'Some phones and tablets clear pages like this one after a week or so, so put it on paper too. Copying it by hand is fine. Don’t post a photo of it.',
     where: 'It’s saved only in this browser. Anyone who can open this device can read it.',
@@ -68,7 +68,7 @@ export default {
     then: 'Then', s: ['Ring the real person, or your bank. Find the number in your contacts or on your bank card. Don’t ring back from the call list, and don’t use a number this caller gave you.', 'No answer? Ring someone else you trust and tell them.'],
     land: 'On a landline, use a different phone if you can. Some callers can hold the line open.',
     jump: 'I already paid, or gave a code',
-    paidH: 'Already paid, or gave a code?', paid: ['Ring your bank now, on the number on the back of your card. Ask them to stop the payment.', 'Then report it. It happens to careful people, and telling someone quickly helps.'],
+    paidH: 'Already paid, or gave a code?', paid: ['Ring your bank now, on the number on the back of your card. Ask them to stop the payment.', 'Paid with gift cards? Ring the company named on the card now too, and keep the card and the receipt.', 'Then report it. It happens to careful people, and telling someone quickly helps.'],
     danger: 'If someone is in danger, ring your local emergency number.', where: 'Where are you?', call: 'Ring {name}', done: 'I’m all right now',
   },
   places: [
@@ -86,7 +86,7 @@ export default {
       ['Can’t hang up? Ask something only the real person would know.', 'US Federal Trade Commission', 'https://consumer.ftc.gov/articles/scammers-use-fake-emergencies-steal-your-money'],
       ['Agree on a secret word with your family.', 'FBI', 'https://www.ic3.gov/PSA/2024/PSA241203'],
       ['Listeners took a copied voice for the real person about 80% of the time. These were strangers’ voices, not family.', 'Barrington, Cooper and Farid, 2025', 'https://arxiv.org/abs/2410.03791'],
-      ['People who had been cheated before were warned about one kind of scam. Four weeks later, fewer of them said a clear yes to a pretend call about a different one. That study tested a warning, not this habit.', 'Scheibe and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4199235/'],
+      ['People who had been cheated before were warned about one kind of scam. Four weeks later, fewer of them said a clear yes to a pretend call about a different one. By then, a warning about the very same scam no longer showed a clear effect. That study tested a warning, not this habit.', 'Scheibe and others, 2014', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4199235/'],
       ['Practice helped people spot fakes without trusting real messages less, but it fades. Come back to the plan now and then.', 'Study of over 4,000 US adults, 2022', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC9786522/'],
       ['About 4 in 10 US users couldn’t recall their secret answers.', 'Google, 2015', 'https://research.google/pubs/secrets-lies-and-account-recovery-lessons-from-the-use-of-personal-knowledge-questions-at-google/'],
     ],

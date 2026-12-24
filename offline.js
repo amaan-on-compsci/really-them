@@ -1,6 +1,6 @@
 // Keeps a copy on the phone so the plan opens without a signal. It only ever fetches this site's own files.
 // The page is one file and the scenery is named after its contents, so a copy is never half old and half new.
-const NAME = 'really-them-' + 'a1adc2b5', LASTING = /\.woff2$|\/scene\.\w{8}\.js$/
+const NAME = 'really-them-' + 'f04746a8', LASTING = /\.woff2$|\/scene\.\w{8}\.js$/
 const FILES = ['./', 'scene.82642852.js', 'fonts/averia-serif-libre-latin-400-normal.woff2', 'fonts/averia-serif-libre-latin-700-normal.woff2', 'fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2']
 addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => f === './' ? new Request(f, { cache: 'reload' }) : f))).then(() => skipWaiting())))
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('really-them-') && n !== NAME).map(n => caches.delete(n)))).then(() => clients.claim())))

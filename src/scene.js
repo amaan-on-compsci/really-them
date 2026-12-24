@@ -1,106 +1,107 @@
-// A valley at dusk. Your house is close; the people you love are across from it.
-// Telephone wires join them. One wire goes off into the dark, and nobody can see where.
+// Tidal flats at low water. Your house stands on stilts close by; the people you love are across the sand.
+// Telephone wires join them. One wire goes off into the fog, and nobody can see where.
+// Fog is the unknown here: it closes in with the bad call and lifts as you ring back.
 import {
   WebGLRenderer, Scene, PerspectiveCamera, Color, FogExp2, Mesh, Group, Vector3, BufferGeometry,
   BufferAttribute, PlaneGeometry, BoxGeometry, CylinderGeometry, ConeGeometry, SphereGeometry,
-  IcosahedronGeometry, TubeGeometry, Curve, MeshLambertMaterial, MeshBasicMaterial, ShaderMaterial,
-  HemisphereLight, DirectionalLight, Sprite, SpriteMaterial, CanvasTexture, AdditiveBlending,
-  BackSide, DoubleSide, PCFShadowMap, Points, ExtrudeGeometry, Shape, SRGBColorSpace, NoToneMapping,
+  TubeGeometry, Curve, MeshLambertMaterial, ShaderMaterial, HemisphereLight, DirectionalLight,
+  BackSide, DoubleSide, PCFShadowMap, Points, LineSegments, ExtrudeGeometry, Shape, NoToneMapping,
 } from 'three'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 
 const smooth = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t) }
 const mix = (a, b, t) => a + (b - a) * t
-let seed = 7
+let seed = 11
 const rnd = () => ((seed = (seed * 16807) % 2147483647) - 1) / 2147483646
 
-// ---------- land ----------
-function height(x, z) {
-  const knoll = 1.7 * Math.exp(-(x * x + (z - .5) * (z - .5)) / 15)
-  const far = 7.4 * smooth(-7, -31, z) + 1.4 * Math.exp(-((x - 7) ** 2 + (z + 14) ** 2) / 16)
-  const sides = 2.4 * smooth(7, 26, Math.abs(x + 1)) * smooth(6, -10, z)
-  const roll = .45 * Math.sin(x * .42 + 1.3) * Math.cos(z * .33) + .22 * Math.sin(x * .95 + z * .7)
-  const fore = -1.5 * smooth(3, 12, z)
-  return knoll + far + sides + roll * smooth(0, 5, Math.hypot(x, z)) + fore
-}
-const ground = (x, z) => new Vector3(x, height(x, z), z)
-
 // ---------- places ----------
-const YOU = [0, 0]
-export const SLOTS = [[6.6, -13.4], [-4.7, -13.6], [1.7, -19.4], [.5, -12.4], [7, -21.8], [-5.2, -21]]
+const YOU = [0, 0], FLOOR = 1.35, TOP = 4.25
+const SLOTS = [[6.6, -13.4], [-4.7, -13.6], [1.7, -19.4], [.5, -12.4], [7, -21.8], [-5.2, -21]]
 
-const TIMES = {
-  //         sky top     sky mid     horizon     fog         hemi up     hemi down   sun        hemi sun  land   window
-  dusk:    ['#2c2b45', '#7c5068', '#eda06c', '#9c6660', '#b79ab0', '#5d463c', '#ffb27a', 1.5, 2.1, 1, 1],
-  night:   ['#0d101c', '#1f2338', '#4d3a4a', '#1c1f30', '#5d6a94', '#1d1c26', '#8291c4', 1.0, .75, .8, 1],
-  unknown: ['#0b0d17', '#171a2a', '#3a3548', '#23243a', '#55608a', '#1a1a26', '#7f8cc0', .85, .7, .7, .5],
-  warm:    ['#252844', '#694a68', '#df8f68', '#7e5762', '#a68fb0', '#4b3a3a', '#ffa878', 1.35, 1.6, .95, 1.15],
-  dawn:    ['#6f93a3', '#c9b49c', '#ffd49a', '#d3b08e', '#e6dcc8', '#80715a', '#ffdda6', 2.0, 2.7, 1.15, .6],
+const WEATHER = {
+  //        sky top     sky mid     horizon     fog         light up    light down  sun        up   sun  fog   wind
+  mist:    ['#a9c6c2', '#cfddd6', '#e2e6db', '#dbe2d8', '#ffffff', '#a8a48f', '#fff2d8', 2.0, 1.5, .034, .12],
+  squall:  ['#76827a', '#8b9488', '#a4a997', '#9aa08f', '#cfd3c0', '#77745f', '#dcd9b4', 1.7, .5, .066, 1],
+  gone:    ['#a7b0aa', '#b9c0b8', '#c6cbc1', '#c2c8be', '#e8ece6', '#8f8f82', '#ffffff', 1.7, .4, .058, .22],
+  lifting: ['#9cc3c6', '#c6dcd6', '#e8eadd', '#d9e3da', '#ffffff', '#a8a48f', '#fff0d2', 2.0, 1.9, .021, .08],
+  clear:   ['#84bcc6', '#b6d8d6', '#ecedde', '#d6e4dc', '#ffffff', '#aca68e', '#ffefcc', 2.0, 2.3, .015, .04],
+  noon:    ['#74b3c1', '#aed5d4', '#f0eedc', '#d9e6dc', '#ffffff', '#b0a98f', '#ffeec8', 2.05, 2.6, .010, .03],
 }
 
 const VIEWS = {
   // portrait and landscape framings: camera position, look-at, fov
-  open:    { p: [[-1.7, 4.3, 19.5], [1.0, 6.5, -9], 42], l: [[-2.8, 4.7, 15.5], [.9, 4.4, -9], 36] },
-  home:    { p: [[4.4, 3.5, 12.2], [.15, 3.3, 0], 38], l: [[4.6, 3.5, 11.6], [-.2, 3.0, 0], 32] },
-  close:   { p: [[3.4, 3.1, 9.2], [-.1, 3.15, 0], 38], l: [[3.8, 3.1, 9.4], [-.3, 2.8, 0], 32] },
-  unknown: { p: [[3.6, 4.5, 5.6], [-10, 5.3, -3.4], 44], l: [[4.4, 4.6, 6.4], [-10, 4.4, -3.4], 38] },
-  them:    { p: [[9.7, 6.1, -2.4], [6.35, 5.7, -13.4], 38], l: [[9.6, 6.1, -2.6], [6.3, 5.3, -13.4], 32] },
-  family:  { p: [[.6, 14.5, 12.5], [1.0, 3.6, -13], 59], l: [[.4, 8.8, 7.2], [.9, 4.4, -13], 40] },
-  keep:    { p: [[.2, 9.8, 18.5], [1.0, 5.6, -11], 58], l: [[-1.6, 5.6, 16], [.8, 4.7, -9], 38] },
+  open:    { p: [[-1.9, 2.5, 23.5], [.9, 7.5, -9], 42], l: [[-2.8, 2.4, 16], [.9, 3.9, -9], 36] },
+  home:    { p: [[4.4, 2.7, 13], [.15, 3.7, 0], 38], l: [[4.6, 2.7, 12.6], [-.2, 2.9, 0], 33] },
+  close:   { p: [[3.4, 2.3, 11.6], [.3, 3.6, 0], 39], l: [[3.8, 2.3, 11], [-.3, 2.9, 0], 33] },
+  gone:    { p: [[3.6, 3.4, 6.8], [-10, 5.1, -3.4], 46], l: [[2.2, 3.3, 4.6], [-10, 4.1, -3.4], 40] },
+  them:    { p: [[9.9, 2.9, -1.4], [6.4, 4.1, -13.4], 38], l: [[10.2, 2.9, -1.6], [6.3, 3.2, -13.4], 33] },
+  family:  { p: [[.6, 15, 11.5], [1.0, 1.4, -13], 59], l: [[.4, 8.6, 6.8], [.9, 1.6, -13], 42] },
+  keep:    { p: [[.2, 8.4, 17.5], [1.0, 3.8, -11], 58], l: [[-1.6, 5.4, 16], [.8, 3.0, -9], 39] },
 }
 
-function paint(g, hex, low = .55, jitter = 0) {      // vertex colour, darker towards the ground
+function paint(g, hex, low = .7, jitter = 0) {       // vertex colour, a little darker towards the bottom
   g = g.index ? g.toNonIndexed() : g
   g.computeBoundingBox()
   const { min, max } = g.boundingBox, n = g.attributes.position.count, c = new Color(hex), a = new Float32Array(n * 3)
   const j = 1 + (rnd() - .5) * jitter
   for (let i = 0; i < n; i++) {
-    const t = (g.attributes.position.getY(i) - min.y) / Math.max(.001, max.y - min.y), k = mix(low, 1, smooth(0, .6, t)) * j
+    const t = (g.attributes.position.getY(i) - min.y) / Math.max(.001, max.y - min.y), k = mix(low, 1, smooth(0, .7, t)) * j
     a.set([c.r * k, c.g * k, c.b * k], i * 3)
   }
   g.setAttribute('color', new BufferAttribute(a, 3)); g.deleteAttribute('uv')
   return g
 }
 const box = (w, h, d, x, y, z) => new BoxGeometry(w, h, d).translate(x, y + h / 2, z)
+const prism = (pts, d) => new ExtrudeGeometry(new Shape(pts.map(p => ({ x: p[0], y: p[1] }))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2)
+const WOOD = '#5b5a4f', WHITE = '#efeadb', PANE = '#24363a'
 
-function gable(w, h, d, over = .12) {
-  const s = new Shape([[-w / 2 - over, 0], [0, h], [w / 2 + over, 0], [w / 2 + over, -.07], [0, h - .09], [-w / 2 - over, -.07]].map(p => ({ x: p[0], y: p[1] })))
-  return new ExtrudeGeometry(s, { depth: d + over * 2, bevelEnabled: false }).translate(0, 0, -d / 2 - over)
-}
-const gableEnd = (w, h, d) => {
-  const s = new Shape([[-w / 2, 0], [0, h - .05], [w / 2, 0]].map(p => ({ x: p[0], y: p[1] })))
-  return new ExtrudeGeometry(s, { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2)
-}
-
-// One house. Walls and roof go into `solid`, panes of glass into `glass`.
-function house(kind, wall, roof) {
-  const solid = [], glass = [], W = 1.7, D = 1.35, H = 1.15
-  const pane = (x, y, z, w = .34, h = .42, side = 0) => {
-    const f = [box(w + .1, .05, .1, 0, -h / 2 - .06, 0), box(.028, h, .05, 0, -h / 2, .012), box(w, .028, .05, 0, -.014, .012),
-      box(w + .08, .045, .07, 0, h / 2, 0), box(.045, h, .07, -w / 2 - .02, -h / 2, 0), box(.045, h, .07, w / 2 + .02, -h / 2, 0)]
-    const g = [new PlaneGeometry(w, h, 6, 5).translate(0, 0, .015)]
-    for (const q of g) { const v = q.attributes.position, a = new Float32Array(v.count * 3); for (let i = 0; i < v.count; i++) { const e = Math.abs(v.getX(i)) / (w / 2), k = mix(1, .62, smooth(.45, 1, e)) * mix(1.04, .8, smooth(-.5, .5, v.getY(i) / h)); a.set([k, k * mix(1, .86, e), k * mix(.98, .7, e)], i * 3) } q.setAttribute('color', new BufferAttribute(a, 3)) }
-    for (const q of f) { if (side) q.rotateY(side); q.translate(x, y, z); solid.push(paint(q, '#4b3a34', 1)) }
-    for (const q of g) { if (side) q.rotateY(side); q.translate(x, y, z); glass.push(q.toNonIndexed()) }
+// One house on stilts. Every kind has its own outline, so nobody needs a lit window to know whose it is.
+function house(kind) {
+  const out = [], add = (g, c, low, j) => out.push(paint(g, c, low, j)), F = FLOOR
+  const stilts = (w, d) => {
+    for (const x of [-w / 2 + .12, w / 2 - .12]) for (const z of [-d / 2 + .12, d / 2 - .12]) add(new CylinderGeometry(.05, .06, F, 7).translate(x, F / 2, z), WOOD, .55)
+    const run = w - .24, len = Math.hypot(run, F - .3), a = Math.atan2(F - .3, run)
+    for (const s of [1, -1]) add(new BoxGeometry(len, .045, .035).rotateZ(a * s).translate(0, F / 2, d / 2 - .1), WOOD, .8)
+    add(box(w + .34, .08, d + .7, 0, F - .08, .18), '#8f8a76', .9)
+    for (let x = -w / 2 - .12; x < w / 2 + .2; x += (w + .24) / 5) if (Math.abs(x - .06) > .3) add(box(.035, .27, .035, x, F, d / 2 + .5), WOOD, 1)
+    add(box(w * .32, .035, .04, -w * .34 - .06, F + .25, d / 2 + .5), WOOD, 1); add(box(w * .3, .035, .04, w * .36 + .06, F + .25, d / 2 + .5), WOOD, 1)
+    for (const x of [-.12, .24]) add(new BoxGeometry(.04, F * 1.12, .04).rotateX(-.42).translate(x, F / 2 - .02, d / 2 + .8), WOOD, .8)     // ladder
+    for (let i = 1; i < 6; i++) add(box(.36, .035, .05, .06, i * F / 6, d / 2 + 1.03 - i * .078), WOOD, 1)
   }
-  const door = (x, z, c) => {
-    solid.push(paint(box(.42, .74, .06, x, 0, z), c, .6), paint(box(.54, .05, .22, x, 0, z + .1), '#8d7a68', 1), paint(box(.5, .05, .1, x, .74, z), '#4b3a34', 1))
+  const boards = (w, h, d, c) => { for (let x = -w / 2 + .11; x < w / 2; x += .17) add(box(.022, h, .02, x, F, d / 2 + .005), c, .8); for (let z = -d / 2 + .11; z < d / 2; z += .17) { add(box(.02, h, .022, w / 2 + .005, F, z), c, .8); add(box(.02, h, .022, -w / 2 - .005, F, z), c, .8) } }
+  const pane = (x, y, z, w = .34, h = .4, side = 0) => { for (const [g, c] of [[box(w + .12, h + .12, .05, 0, -h / 2 - .06, 0), WHITE], [box(w, h, .05, 0, -h / 2, .012), PANE], [box(.03, h, .05, 0, -h / 2, .02), WHITE], [box(w, .03, .05, 0, -.015, .02), WHITE], [box(w + .2, .045, .13, 0, -h / 2 - .1, .02), WHITE]]) { if (side) g.rotateY(side); add(g.translate(x, F + y, z), c, 1) } }
+  const door = (x, z, c) => { add(box(.5, .88, .05, x, F, z), WHITE, 1); add(box(.4, .82, .06, x, F, z + .01), c, .85); add(new SphereGeometry(.026, 8, 6).translate(x + .13, F + .4, z + .06), WHITE, 1) }
+  const pipe = (x, y, z) => { add(new CylinderGeometry(.06, .06, .6, 9).translate(x, y + .3, z), '#3a4748', .8); add(new CylinderGeometry(.11, .11, .05, 9).translate(x, y + .62, z), '#3a4748', 1) }
+  if (kind === 'red') {                              // yours: barn roof, red boards
+    const w = 1.8, h = 1.05, d = 1.4, r = [[-w / 2, 0], [-w / 2 + .3, .52], [0, .82], [w / 2 - .3, .52], [w / 2, 0]]
+    stilts(w, d); add(box(w, h, d, 0, F, 0), '#cc3f26'); add(prism(r, d), '#cc3f26', 1); boards(w, h, d, '#a83019')
+    for (let i = 0; i < 4; i++) { const [a, b] = [r[i], r[i + 1]], l = Math.hypot(b[0] - a[0], b[1] - a[1]); add(new BoxGeometry(l + .1, .07, d + .3).rotateZ(Math.atan2(b[1] - a[1], b[0] - a[0])).translate((a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + .04, 0), WHITE, .92) }
+    for (const g of out.slice(-4)) g.translate(0, F + h, 0); out[out.findIndex(g => g.boundingBox && g.boundingBox.min.y === 0 && g.boundingBox.max.y > .8 && g.boundingBox.max.y < .83)]?.translate(0, F + h, 0)
+    pane(-.52, .56, d / 2 + .01); pane(.6, .56, d / 2 + .01, .3); pane(w / 2 + .01, .56, 0, .36, .4, Math.PI / 2); pane(0, h + .36, d / 2 + .01, .26, .26); door(.06, d / 2, '#efeadb'); pipe(.5, F + h + .5, -.3)
+  } else if (kind === 'arch') {                      // a yellow barrel
+    const w = 1.7, h = .62, d = 1.5, r = w / 2; stilts(w, d); add(box(w, h, d, 0, F, 0), '#e2b534')
+    add(new CylinderGeometry(r, r, d, 28, 1, false, -Math.PI / 2, Math.PI).rotateX(Math.PI / 2).rotateZ(Math.PI).scale(1, .98, 1).translate(0, F + h, 0), '#e2b534', 1)
+    for (const z of [-d / 2 - .02, 0, d / 2 + .02]) add(new TubeGeometry(new Arc(r + .03), 26, .045, 5, false).translate(0, F + h, z), WHITE, 1)
+    boards(w, h, d, '#c79a1f'); pane(-.5, .5, d / 2 + .01, .28, .36); pane(.55, .5, d / 2 + .01, .28, .36); add(new CylinderGeometry(.17, .17, .05, 20).rotateX(Math.PI / 2).translate(.05, F + 1.12, d / 2 + .02), WHITE, 1); add(new CylinderGeometry(.12, .12, .06, 20).rotateX(Math.PI / 2).translate(.05, F + 1.12, d / 2 + .025), PANE, 1); door(.05, d / 2, '#1f5a63'); pipe(-.45, F + h + .62, -.35)
+  } else if (kind === 'tower') {                     // a green lookout
+    const w = 1.2, h = 1.75, d = 1.2; stilts(w + .2, d + .1); add(box(w, h, d, 0, F, 0), '#2c8078'); boards(w, h, d, '#216660'); add(box(w + .24, .07, d + .24, 0, F + h, 0), WHITE, 1); add(new ConeGeometry(1.0, .7, 4, 1).rotateY(Math.PI / 4).translate(0, F + h + .42, 0), '#1f3438', .9)
+    pane(-.28, 1.3, d / 2 + .01, .3, .4); pane(.28, 1.3, d / 2 + .01, .3, .4); pane(w / 2 + .01, 1.3, 0, .5, .4, Math.PI / 2); door(.04, d / 2, '#efeadb')
+  } else if (kind === 'shed') {                      // black tar, orange door, one slanted roof
+    const w = 1.9, d = 1.3; stilts(w, d); add(prism([[-w / 2, 0], [-w / 2, .8], [w / 2, 1.35], [w / 2, 0]], d).translate(0, F, 0), '#2a3335', .9); boards(w, .8, d, '#1c2425'); add(new BoxGeometry(w + .34, .07, d + .3).rotateZ(Math.atan2(.55, w)).translate(0, F + 1.12, 0), '#aab0a4', 1)
+    pane(-.56, .46, d / 2 + .01, .34, .3); pane(.62, .56, d / 2 + .01, .36, .42); door(.05, d / 2, '#dc6428'); pipe(.6, F + 1.2, -.3)
+  } else if (kind === 'pink') {                      // two flat boxes and a roof terrace
+    const w = 1.8, h = 1.0, d = 1.35; stilts(w, d); add(box(w, h, d, 0, F, 0), '#dd998c'); boards(w, h, d, '#c98377'); add(box(w + .16, .08, d + .16, 0, F + h, 0), WHITE, 1); add(box(.85, .72, .8, -.4, F + h, -.2), '#dd998c'); add(box(1.0, .07, .95, -.4, F + h + .72, -.2), WHITE, 1)
+    for (const x of [.15, .5, .85]) add(box(.03, .3, .03, x, F + h, d / 2), WHITE, 1); add(box(.8, .03, .03, .5, F + h + .3, d / 2), WHITE, 1)
+    pane(-.5, .54, d / 2 + .01); pane(.58, .54, d / 2 + .01); pane(-.4, h + .4, .21, .3, .3); door(.04, d / 2, '#8c342d')
+  } else {                                           // blue and white stripes, steep roof
+    const w = 1.4, h = 1.0, d = 1.4; stilts(w, d); add(box(w, h, d, 0, F, 0), WHITE); add(prism([[-w / 2, 0], [0, 1.0], [w / 2, 0]], d).translate(0, F + h, 0), WHITE, 1)
+    for (let x = -w / 2 + .1; x < w / 2; x += .28) { const t = h + 1.0 - Math.abs(x) * 2 / w; add(box(.14, t - .08, .02, x, F, d / 2 + .008), '#2b6a8c', .95) } for (let z = -d / 2 + .1; z < d / 2; z += .28) add(box(.02, h, .14, w / 2 + .008, F, z), '#2b6a8c', .95)
+    for (const s of [1, -1]) add(new BoxGeometry(1.32, .07, d + .3).rotateZ(-s * Math.atan2(1.0, w / 2)).translate(s * w / 4 + s * .02, F + h + .54, 0), '#24485c', .95)
+    pane(-.42, .52, d / 2 + .02, .24, .34); pane(0, h + .32, d / 2 + .02, .26, .26); door(.14, d / 2 + .01, '#cc3f26')
   }
-  if (kind === 'gable') {
-    solid.push(paint(box(W, H, D, 0, 0, 0), wall, .5), paint(gableEnd(D, .72, W).rotateY(Math.PI / 2).translate(0, H, 0), wall, 1),
-      paint(gable(D, .78, W).rotateY(Math.PI / 2).translate(0, H, 0), roof, .72), paint(box(.24, .72, .24, .5, H + .22, -.22), wall, .8), paint(box(.32, .07, .32, .5, H + .94, -.22), '#4b3a34', 1))
-    pane(-.42, .66, D / 2 + .01); pane(.52, .66, D / 2 + .01); pane(W / 2 + .01, .66, .05, .36, .42, Math.PI / 2); door(.06, D / 2, roof)
-  } else if (kind === 'flat') {
-    solid.push(paint(box(W, 1.32, D, 0, 0, 0), wall, .5), paint(box(.8, .62, .8, -.36, 1.32, -.18), wall, .7))
-    for (const [w, d, x, z] of [[W + .06, .09, 0, D / 2], [W + .06, .09, 0, -D / 2], [.09, D, W / 2, 0], [.09, D, -W / 2, 0]]) solid.push(paint(box(w, .2, d, x, 1.32, z), wall, 1))
-    pane(-.46, .74, D / 2 + .01, .3, .48); pane(.48, .74, D / 2 + .01, .3, .48); pane(W / 2 + .01, .74, .05, .3, .48, Math.PI / 2); door(.02, D / 2, roof)
-  } else {
-    solid.push(paint(box(1.5, 1.0, 1.35, 0, 0, 0), wall, .5), paint(new ConeGeometry(1.22, .82, 4, 1).rotateY(Math.PI / 4).scale(1, 1, .92).translate(0, 1.4, 0), roof, .7),
-      paint(box(1.62, .06, .5, 0, .98, .84), roof, 1), paint(box(.06, .98, .06, -.74, 0, 1.02), '#4b3a34', 1), paint(box(.06, .98, .06, .74, 0, 1.02), '#4b3a34', 1))
-    pane(-.42, .56, .69, .32, .4); pane(.46, .56, .69, .32, .4); pane(.76, .56, 0, .32, .4, Math.PI / 2); door(.03, .675, roof)
-  }
-  return { solid: mergeGeometries(solid), glass: mergeGeometries(glass) }
+  return mergeGeometries(out)
 }
+class Arc extends Curve { constructor(r) { super(); this.r = r } getPoint(t, o = new Vector3()) { const a = Math.PI * t; return o.set(Math.cos(a) * this.r, Math.sin(a) * this.r * .98, 0) } }
 
 // ---------- wires ----------
 class Wire extends Curve {                           // hangs between posts under its own weight
@@ -116,220 +117,171 @@ class Wire extends Curve {                           // hangs between posts unde
     return out
   }
 }
+const FOGGED = `float fogged(float d,float den){ return 1.-exp(-den*den*d*d); }`
 const wireMaterial = () => new ShaderMaterial({
-  uniforms: { uHead: { value: -1 }, uTail: { value: .22 }, uOn: { value: 0 }, uTint: { value: new Color('#ffd08a') }, uInk: { value: new Color('#1b1720') }, uFog: { value: new Color() }, uDen: { value: .02 }, uPx: { value: .001 }, uT: { value: 0 }, uShake: { value: 0 } },
-  vertexShader: `uniform float uPx,uT,uShake,uHead; varying float vT; varying float vD;
+  uniforms: { uHead: { value: -1 }, uTail: { value: .5 }, uOn: { value: 0 }, uBump: { value: 0 }, uTint: { value: new Color('#d8412a') }, uInk: { value: new Color('#1b3035') }, uFog: { value: new Color() }, uDen: { value: .02 }, uPx: { value: .001 }, uT: { value: 0 }, uShake: { value: 0 } },
+  vertexShader: `uniform float uPx,uT,uShake,uHead,uBump; varying float vT; varying float vD;
     void main(){ vT=uv.x; vec3 p=position; float span=sin(uv.x*3.14159);
-      p.y+=sin(uT*1.1+uv.x*14.)*.012*span + sin(uT*46.+uv.x*60.)*uShake*.035*span;
-      vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z;
-      vec3 n=normalize(normalMatrix*normal); m.xyz+=n*max(.012, vD*uPx); gl_Position=projectionMatrix*m; }`,
-  fragmentShader: `uniform float uHead,uTail,uOn,uDen; uniform vec3 uTint,uInk,uFog; varying float vT; varying float vD;
-    void main(){ float b=uHead-vT; float g=b<0.?exp(-b*b*9000.):exp(-b/uTail*3.); g=max(g*step(-.5,uHead),uOn);
-      float f=1.-exp(-uDen*uDen*vD*vD); vec3 c=mix(uInk,uFog,f); c=mix(c,uTint*(1.+.35*g),g*(1.-f*.55)); gl_FragColor=vec4(c,1.);
+      p.y+=sin(uT*1.1+uv.x*14.)*.014*span + (sin(uT*41.+uv.x*70.)+.6*sin(uT*67.+uv.x*131.))*uShake*.05*smoothstep(0.,.03,uv.x);
+      vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z; float b=(uv.x-uHead)*34.; float lump=uHead>-.5?exp(-b*b)*uBump:0.;
+      vec3 n=normalize(normalMatrix*normal); m.xyz+=n*max(.014, vD*uPx)*(1.+lump+uShake*1.1); gl_Position=projectionMatrix*m; }`,
+  fragmentShader: `uniform float uHead,uTail,uOn,uDen; uniform vec3 uTint,uInk,uFog; varying float vT; varying float vD; ${FOGGED}
+    void main(){ float b=uHead-vT; float g=b<0.?exp(-b*b*9000.):exp(-b/uTail*1.2); g=max(g*step(-.5,uHead),uOn);
+      vec3 c=mix(uInk,uTint,clamp(g,0.,1.)); gl_FragColor=vec4(mix(c,uFog,fogged(vD,uDen)*(1.-.75*g)),1.);
+      #include <colorspace_fragment>
+    }`,
+})
+const flagMaterial = hex => new ShaderMaterial({
+  side: DoubleSide, uniforms: { uUp: { value: 0 }, uC: { value: new Color(hex) }, uFog: { value: new Color() }, uDen: { value: .02 }, uT: { value: 0 }, uWind: { value: 0 }, uLight: { value: 1 } },
+  vertexShader: `uniform float uUp,uT,uWind; varying vec2 vU; varying float vD,vS;
+    void main(){ vU=uv; vec3 p=position; float w=uv.x*6.-uT*(3.+uWind*9.); float a=uv.x*(.05+.05*uWind); p.z+=sin(w)*a*1.6; p.y+=cos(w*.8)*a*.5-uv.x*.05*(1.-uWind); p.y+=mix(-1.25,0.,uUp); vS=cos(w);
+      vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z; gl_Position=projectionMatrix*m; }`,
+  fragmentShader: `uniform vec3 uC,uFog; uniform float uDen,uUp,uLight; varying vec2 vU; varying float vD,vS; ${FOGGED}
+    void main(){ if(uUp<.02||vU.x>1.-.34*(1.-abs(2.*vU.y-1.))) discard; vec3 c=uC*(1.+.14*vS)*uLight; gl_FragColor=vec4(mix(c,uFog,fogged(vD,uDen)*.8),1.);
       #include <colorspace_fragment>
     }`,
 })
 
-function glowTexture() {
-  const c = document.createElement('canvas'); c.width = c.height = 128
-  const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(.12, 'rgba(255,240,215,.62)'); g.addColorStop(.38, 'rgba(255,205,140,.17)'); g.addColorStop(1, 'rgba(255,180,110,0)')
-  x.fillStyle = g; x.fillRect(0, 0, 128, 128)
-  const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; return t
-}
-
 export async function createScene(canvas, { still = false } = {}) {
   const breathe = () => new Promise(r => setTimeout(r, 0))
-  const mark = n => performance.mark('valley ' + n)
+  const mark = n => performance.mark('shore ' + n)
   mark('start')
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: 'low-power' })
   renderer.toneMapping = NoToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.shadowMap.autoUpdate = false
-  const scene = new Scene(), camera = new PerspectiveCamera(42, 1, .1, 160)
-  scene.fog = new FogExp2('#9c6660', .021)
+  const scene = new Scene(), camera = new PerspectiveCamera(42, 1, .1, 420)
+  scene.fog = new FogExp2('#dbe2d8', .034)
   const hemi = new HemisphereLight(), sun = new DirectionalLight()
-  sun.position.set(-15, 8.5, -3); sun.target.position.set(1, 2, -8); sun.castShadow = true
+  sun.position.set(-9, 17, 5); sun.target.position.set(1, 0, -9); sun.castShadow = true
   sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.bias = -.0006; sun.shadow.normalBias = .03
-  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 15, bottom: -15, near: 1, far: 50 })
+  Object.assign(sun.shadow.camera, { left: -17, right: 17, top: 17, bottom: -17, near: 1, far: 50 })
   scene.add(hemi, sun, sun.target)
-  const glowMap = glowTexture()
-  const glow = (size, color = '#ffb860') => { const s = new Sprite(new SpriteMaterial({ map: glowMap, color, blending: AdditiveBlending, depthWrite: false, transparent: true, fog: false })); s.scale.setScalar(size); return s }
+  // still water: everything has a twin upside down below the ground, seen through the wet places
+  const under = new Group(); under.scale.y = -1; scene.add(under)
+  const stand = (g, mat, shade = true) => { const m = new Mesh(g, mat), t = new Mesh(g, mat); m.castShadow = m.receiveShadow = shade; under.add(t); scene.add(m); return m }
 
   mark('renderer'); await breathe()
-  // sky
-  const skyU = { a: { value: new Color() }, b: { value: new Color() }, c: { value: new Color() }, uStars: { value: 0 }, uT: { value: 0 } }
-  const sky = new Mesh(new SphereGeometry(120, 32, 20), new ShaderMaterial({
+  const skyU = { a: { value: new Color() }, b: { value: new Color() }, c: { value: new Color() }, uT: { value: 0 }, uWind: { value: 0 } }
+  scene.add(new Mesh(new SphereGeometry(300, 32, 24), new ShaderMaterial({
     side: BackSide, depthWrite: false, uniforms: skyU,
     vertexShader: `varying vec3 v; void main(){ v=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `varying vec3 v; uniform vec3 a,b,c; uniform float uStars,uT;
+    fragmentShader: `varying vec3 v; uniform vec3 a,b,c; uniform float uT,uWind;
       float h(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
       float n(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y); }
-      void main(){ float y=v.y; float az=atan(v.x,-v.z);
-        vec3 k=mix(c,b,smoothstep(-.02,.2,y)); k=mix(k,a,smoothstep(.13,.52,y));
-        k+=c*.34*exp(-pow((az+.75)*1.5,2.))*exp(-pow((y-.06)*7.,2.));
-        vec2 q=vec2(az*3.2+uT*.004,y*26.); float cl=n(q)*.6+n(q*2.3+4.)*.4; float band=smoothstep(.52,.86,cl)*smoothstep(.04,.13,y)*smoothstep(.46,.2,y);
-        k=mix(k,mix(c,b,.35)*1.06,band*.42);
-        vec2 g=vec2(az,y)*70.; vec2 id=floor(g); float r=h(id); vec2 o=fract(g)-.5-(vec2(h(id+3.),h(id+7.))-.5)*.6;
-        float s=step(.965,r)*smoothstep(.09,.0,length(o))*(.6+.4*sin(uT*(.6+r)+r*90.)); k+=s*uStars*smoothstep(.1,.35,y);
-        k+=(h(gl_FragCoord.xy)-.5)*.008;
-        gl_FragColor=vec4(k,1.);
+      void main(){ float y=abs(v.y); float az=atan(v.x,-v.z);
+        vec3 k=mix(c,b,smoothstep(0.,.2,y)); k=mix(k,a,smoothstep(.14,.6,y));
+        vec2 q=vec2(az*2.2+uT*(.004+.05*uWind),y*13.); float cl=n(q)*.55+n(q*2.1+4.)*.3+n(q*4.6+9.)*.15;
+        k=mix(k,c*1.02,smoothstep(.5,.85,cl)*smoothstep(.05,.2,y)*.55*(1.-uWind)); k*=1.-uWind*.13*smoothstep(.42,.75,cl);
+        k+=(h(gl_FragCoord.xy)-.5)*.008; gl_FragColor=vec4(k,1.);
         #include <colorspace_fragment>
       }`,
-  }))
-  scene.add(sky)
+  })))
 
   mark('sky'); await breathe()
-  // land
-  const land = new PlaneGeometry(84, 72, 128, 110).rotateX(-Math.PI / 2).translate(0, 0, -18), P = land.attributes.position
-  const cols = new Float32Array(P.count * 3), grass = new Color('#6d6a42'), dry = new Color('#a07f4e'), dark = new Color('#3e4331'), tmp = new Color()
-  const pathX = z => 1.05 + 1.5 * Math.sin(z * .32 + .4) * smooth(1.5, -4, z) + smooth(-3, -14, z) * 3.1
-  for (let i = 0; i < P.count; i++) {
-    const x = P.getX(i), z = P.getZ(i), y = height(x, z); P.setY(i, y)
-    const n = Math.sin(x * 1.7 + z * 2.3) * Math.sin(x * .6 - z * 1.1)
-    tmp.copy(grass).lerp(dry, smooth(-.3, .9, n) * .55).lerp(dark, smooth(.1, 1, Math.sin(x * .5 + 2) * Math.cos(z * .41)) * .6)
-    cols.set([tmp.r, tmp.g, tmp.b], i * 3)
-  }
-  land.setAttribute('color', new BufferAttribute(cols, 3)); land.computeVertexNormals()
-  const landMat = new MeshLambertMaterial({ vertexColors: true })
-  landMat.onBeforeCompile = q => {
+  // the flats: sand bars, and shallow water between them
+  const wet = { uT: { value: 0 }, uWind: { value: 0 }, uWater: { value: new Color('#9dbab1') } }
+  const flatMat = new MeshLambertMaterial({ transparent: true })
+  flatMat.onBeforeCompile = q => {
+    Object.assign(q.uniforms, wet)
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;')
     q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; float hh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85); }
+      varying vec3 vW; uniform float uT,uWind; uniform vec3 uWater;
+      float hh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85); }
       float nn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
-      { float far=exp(-length(vViewPosition)*.045); vec2 w=vW.xz; float a=nn(w*vec2(9.,5.)+nn(w*2.)*3.), b=nn(w*vec2(34.,13.));
-        diffuseColor.rgb*=1.+((a-.5)*.42+(b-.5)*.5)*far;
-        float px=1.05+1.5*sin(w.y*.32+.4)*smoothstep(1.5,-4.,w.y)+smoothstep(-3.,-14.,w.y)*3.1;
-        float d=abs(w.x-px)+(a-.5)*.22; float m=smoothstep(.34,.2,d)*smoothstep(2.2,.9,w.y)*smoothstep(-13.4,-12.,w.y);
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.29,.16)*(.85+.35*b),m*.8); }`)
+      { vec2 w=vW.xz; float dist=length(vViewPosition), near=exp(-dist*.05), graze=1.-abs(normalize(cameraPosition-vW).y);
+        vec2 e=w+vec2(nn(w*.35)*3.2,nn(w*.35+7.)*2.2);
+        float bar=nn(e*vec2(.085,.21)+3.)*.62+nn(e*vec2(.21,.5))*.26+nn(e*vec2(.7,1.7))*.12;
+        bar-=.2*exp(-dot((w-vec2(-.2,2.6))*vec2(.3,.42),(w-vec2(-.2,2.6))*vec2(.3,.42)))+.16*exp(-dot((w-vec2(6.6,-10.8))*.4,(w-vec2(6.6,-10.8))*.4));
+        bar+=.035;
+        float sand=smoothstep(.475,.515,bar), dry=smoothstep(.5,.62,bar);
+        float rip=sin(w.y*13.+nn(w*vec2(.9,1.6))*9.+w.x*.7)*.5+.5, grain=nn(w*vec2(46.,46.));
+        vec3 s=mix(vec3(.30,.265,.195),vec3(.53,.465,.34),dry); s*=1.+((rip-.5)*.26+(grain-.5)*.3)*near;
+        float wav=nn(vec2(w.x*1.1+uT*(.25+uWind*2.),w.y*5.+uT*.2))*.6+nn(vec2(w.x*3.-uT*(.2+uWind*3.),w.y*13.))*.4;
+        float a=mix(.86,.2,smoothstep(.45,1.,graze)); a=clamp(a+smoothstep(.6,.8,wav)*.22+uWind*(.34+.5*smoothstep(.35,.7,wav)),0.,.97);
+        vec3 sea=uWater*(1.+(wav-.5)*(.12+.45*uWind));
+        float edge=smoothstep(.455,.475,bar)*(1.-sand);
+        diffuseColor.rgb=mix(mix(sea,vec3(.34,.33,.27),edge*.35),s,sand); diffuseColor.a=mix(a,1.,sand); }`)
   }
-  const terrain = new Mesh(land, landMat); terrain.receiveShadow = true; scene.add(terrain)
-
-  // far ridges, one behind the other
-  const ridges = []
-  ;[[46, 9.5, 2.1, .52], [62, 14, 3.2, .7], [80, 20, 4.6, .86]].forEach(([R, y, amp, haze], k) => {
-    const g = new PlaneGeometry(1, 1, 200, 1), q = g.attributes.position
-    for (let i = 0; i <= 200; i++) {
-      const a = -2.3 + 4.6 * i / 200, w = a * R, top = y + amp * (Math.sin(w * .05 + k * 2.1) + .45 * Math.sin(w * .13 + k) + .16 * Math.sin(w * .41 + k * 4))
-      q.setXYZ(i, Math.sin(a) * R, top, -Math.cos(a) * R); q.setXYZ(i + 201, Math.sin(a) * R, -20, -Math.cos(a) * R)
-    }
-    const m = new Mesh(g, new MeshBasicMaterial({ fog: false, side: DoubleSide })); m.userData.haze = haze; ridges.push(m); scene.add(m)
-  })
+  const flats = new Mesh(new PlaneGeometry(700, 420, 1, 1).rotateX(-Math.PI / 2).translate(0, 0, -120), flatMat); flats.receiveShadow = true; flats.renderOrder = 1; scene.add(flats)
 
   mark('land'); await breathe()
-  // houses
-  const solidMat = new MeshLambertMaterial({ vertexColors: true, flatShading: true })
-  const place = (g, x, z, turn, s = 1) => g.scale(s, s, s).rotateY(turn).translate(x, height(x, z) - .06, z)
-  const looks = [['gable', '#d9b592', '#7d4638'], ['flat', '#d8c3a0', '#4c6a68'], ['hip', '#c98f74', '#5c4440'], ['gable', '#b9b49c', '#4b5058'], ['flat', '#cfa07c', '#7d4638'], ['hip', '#d3bd97', '#6b4a3a']]
+  // a house you haven't reached yet is only a pale shape. It gains its colour when somebody answers.
+  const woke = v => {
+    const u = { value: v }, m = new MeshLambertMaterial({ vertexColors: true, flatShading: true })
+    m.onBeforeCompile = q => { q.uniforms.uWoke = u; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWoke;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(l),vec3(.52,.56,.53),.62),diffuseColor.rgb,uWoke); }') }
+    m.customProgramCacheKey = () => 'woke'; return { m, u }
+  }
+  const pennant = () => { const w = 1.0, h = .5; return new PlaneGeometry(w, h, 14, 1).translate(w / 2, 0, 0) }
+  const KINDS = ['red', 'arch', 'tower', 'stripes', 'shed', 'pink', 'red'], FLAGS = ['#cc3f26', '#1f5a63', '#e2b534', '#cc3f26', '#dc6428', '#2b6a8c', '#2c8078'], poles = []
+  const solid = woke(1), all = []
   const homes = [YOU, ...SLOTS].map(([x, z], i) => {
-    const look = i === 0 ? ['gable', '#dcc09c', '#8a4c3a'] : looks[i - 1], turn = i === 0 ? .42 : -.28 + rnd() * .5, s = i === 0 ? 1.12 : 1.12
-    const { solid, glass } = house(...look)
-    const m = new Mesh(place(solid, x, z, turn, s), solidMat); m.castShadow = m.receiveShadow = true
-    const mat = new MeshBasicMaterial({ color: '#2a2530', side: DoubleSide, vertexColors: true }), w = new Mesh(place(glass, x, z, turn, s), mat)
-    const g = glow(5, '#ff9d45'); g.position.set(x + Math.sin(turn) * .9, height(x, z) + .55, z + Math.cos(turn) * 1.0)
-    const pool = new Mesh(new PlaneGeometry(4.6, 3.6).rotateX(-Math.PI / 2), new MeshBasicMaterial({ map: glowMap, color: '#ff9c48', transparent: true, blending: AdditiveBlending, depthWrite: false, fog: false }))
-    pool.position.set(x + Math.sin(turn) * 1.6, 0, z + Math.cos(turn) * 1.6)
-    { const q = pool.geometry.attributes.position; for (let k = 0; k < q.count; k++) q.setY(k, height(q.getX(k) + pool.position.x, q.getZ(k) + pool.position.z) + .05) }
-    scene.add(m, w, g, pool)
-    return { x, z, y: height(x, z), mat, g, pool, lit: i === 0 ? 1 : 0, now: i === 0 ? 1 : 0 }
+    const kind = i === 6 ? 'tower' : KINDS[i], turn = i === 0 ? .36 : i === 1 ? .3 : -.3 + rnd() * .6, mat = woke(i ? 0 : 1), s = 1.1
+    stand(house(kind).scale(i === 6 ? -s : s, s, s).rotateY(turn).translate(x, 0, z), mat.m)
+    // a flag goes up when somebody is home. It flies clear of the wires, so both can be read.
+    const side = i ? -1 : 1, fy = FLOOR + (i ? 3.5 : 2.5), fx = x + side * Math.cos(turn) * 1.3, fz = z - side * Math.sin(turn) * 1.3 + .5
+    poles.push(paint(new CylinderGeometry(.022, .03, fy, 6).translate(fx, fy / 2 + .28, fz), WHITE, .9))
+    const fm = flagMaterial(FLAGS[i]), fl = stand(pennant().rotateY(.35).translate(fx, fy, fz), fm, false); fl.frustumCulled = false
+    return { x, z, mat, flag: fm.uniforms, lit: i === 0 ? 1 : 0, now: i === 0 ? 1 : 0 }
   })
 
   mark('homes'); await breathe()
-  // neighbours: always there, asleep or awake
-  const solids = [], panes = [], sleepy = []
-  const taken = [...SLOTS, YOU, [-7, -4], [0, -13]]
-  for (let tries = 0; tries < 900 && solids.length < 30; tries++) {
-    const x = mix(-17, 19, rnd()), z = mix(-32, -5, rnd())
-    if (taken.some(([a, b]) => Math.hypot(a - x, (b - z) * .8) < 3.3) || Math.abs(x) + Math.max(0, -z) * .15 > 19 || Math.abs(x - pathX(z)) < 1.1) continue
-    taken.push([x, z]); const k = looks[Math.floor(rnd() * 6)], h = house(...k), t = -.7 + rnd() * 1.4, s = mix(.72, 1, rnd())
-    solids.push(place(h.solid, x, z, t, s)); (rnd() < .62 ? panes : sleepy).push(place(h.glass, x, z, t, s))
-  }
-  const town = new Mesh(mergeGeometries(solids), solidMat); town.castShadow = town.receiveShadow = true
-  const awake = new Mesh(mergeGeometries(panes), new MeshBasicMaterial({ color: '#ffb45e', side: DoubleSide, vertexColors: true })), asleep = new Mesh(mergeGeometries(sleepy), new MeshBasicMaterial({ color: '#2a2530', side: DoubleSide, vertexColors: true }))
-  scene.add(town, awake, asleep)
+  // neighbours you don't know: only pale shapes, and no flag
+  const far = []
+  for (const [x, z, k] of [[-15, -30, 'arch'], [15.5, -33, 'pink'], [-10.5, -38, 'shed'], [21, -24, 'tower'], [-20, -19, 'stripes'], [3.5, -41, 'red']]) far.push(house(k).rotateY(-.4 + rnd() * .8).translate(x, 0, z))
 
-  mark('town'); await breathe()
-  // trees
-  const leaves = [], trunks = []
-  const blob = (x, y, z, r, hex, low) => {
-    const g = new SphereGeometry(r, 11, 8), q = g.attributes.position
-    for (let i = 0; i < q.count; i++) { const a = q.getX(i) / r, b = q.getY(i) / r, c = q.getZ(i) / r, k = 1 + .07 * Math.sin(a * 5 + x) * Math.cos(c * 5 + z) + .05 * Math.sin(b * 7 + x); q.setXYZ(i, a * r * k, b * r * k * .9, c * r * k) }
-    return paint(g.translate(x, y, z), hex, low, .22)
-  }
-  const tree = (x, z, s, kind) => {
-    const y = height(x, z)
-    if (kind < .4) { const g = new SphereGeometry(.36 * s, 12, 12), q = g.attributes.position; for (let i = 0; i < q.count; i++) { const t = q.getY(i) / (.36 * s) * .5 + .5, w = 1.25 * Math.pow(Math.max(0, 1 - t), .55) * Math.min(1, t * 5 + .35); q.setX(i, q.getX(i) * w); q.setZ(i, q.getZ(i) * w); q.setY(i, t * 2.5 * s) } g.computeVertexNormals(); leaves.push(paint(g.translate(x, y + .22 * s, z), '#46523c', .45, .3)) }
-    else {
-      const hex = kind < .8 ? '#6a6c3c' : '#96703c'
-      for (const [a, b, c, r] of [[0, 1.3, 0, .66], [.42, 1.08, .12, .44], [-.42, 1.12, .1, .46], [.06, 1.12, .42, .42], [.1, 1.72, -.06, .42]]) leaves.push(blob(x + a * s, y + b * s, z + c * s, r * s, hex, .5))
-    }
-    trunks.push(paint(new CylinderGeometry(.05 * s, .085 * s, .95 * s, 6).translate(x, y + .38 * s, z), '#4b3a34', .7))
-  }
-  tree(-2.3, -.5, 1.25, .6); tree(-3.1, .7, .8, .2); tree(2.4, -2.2, .85, .7); tree(9.3, -13.6, 1.15, .6); tree(4.6, -14.6, .9, .1); tree(5.1, -15.2, 1.05, .2)
-  for (let i = 0, n = 0; i < 900 && n < 74; i++) {
-    const x = mix(-22, 23, rnd()), z = mix(-34, 1, rnd())
-    if (taken.some(([a, b]) => Math.hypot(a - x, b - z) < 1.7) || Math.abs(x - pathX(z)) < .8 || (Math.abs(x) < 4 && z > -3.4)) continue
-    tree(x, z, mix(.55, 1.15, rnd()), rnd()); n++
-  }
-  const leafMat = new MeshLambertMaterial({ vertexColors: true })
-  leafMat.onBeforeCompile = q => {
-    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;')
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; float h3(vec3 p){ return fract(sin(dot(p,vec3(41.3,289.1,97.7)))*4375.85); }`)
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 p=vW*13.; vec3 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
-        float a=mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);
-        diffuseColor.rgb*=1.+(a-.5)*.75*exp(-length(vViewPosition)*.04); }`)
-  }
-  mark('trees'); await breathe()
-  const wood = new Mesh(mergeGeometries(leaves), leafMat); wood.castShadow = wood.receiveShadow = true; scene.add(wood)
+  mark('neighbours'); await breathe()
   // posts and wires
-  const posts = trunks, POST = 3.1
-  const post = (x, z, h = POST) => {
-    const y = height(x, z)
-    posts.push(paint(new CylinderGeometry(.045, .075, h, 6).translate(x, y + h / 2 - .1, z), '#4a3a33', .7), paint(box(.86, .07, .08, x, y + h - .42, z), '#4a3a33', 1))
-    for (const o of [-.34, .34]) posts.push(paint(new CylinderGeometry(.03, .04, .12, 5).translate(x + o, y + h - .3, z), '#cdbb9e', 1))
-    return new Vector3(x, y + h - .24, z)
+  const post = (x, z, h = 4.75) => {
+    const lean = (rnd() - .5) * .035
+    poles.push(...[paint(new CylinderGeometry(.05, .085, h, 7).translate(0, h / 2, 0), '#4a4c43', .5), paint(box(1.0, .08, .08, 0, h - .46, 0), '#4a4c43', 1), ...[-.38, .38].map(o => paint(new CylinderGeometry(.035, .045, .14, 6).translate(o, h - .31, 0), WHITE, 1))].map(g => g.rotateZ(lean).translate(x, 0, z)))
+    return new Vector3(x - Math.sin(lean) * h, h - .24, z)
   }
-  const mast = (x, z) => { const y = height(x, z); posts.push(paint(new CylinderGeometry(.028, .034, 1.35, 6).translate(x, y + 2.0, z), '#4a3a33', 1), paint(box(.34, .05, .06, x, y + 2.52, z), '#4a3a33', 1)); return new Vector3(x, y + 2.62, z) }
+  const mast = (x, z) => { poles.push(paint(new CylinderGeometry(.03, .036, 1.5, 6).translate(x, TOP - .7, z), '#4a4c43', 1), paint(box(.36, .05, .06, x, TOP - .06, z), '#4a4c43', 1)); return new Vector3(x, TOP + .02, z) }
   const roof = [YOU, ...SLOTS].map(p => mast(...p))
-  const own = post(-1.75, 1.0, 3.3), hub = post(1.7, -5.2), mid = post(4.4, -9.4), west = post(-2.3, -9.3)
+  const own = post(-2.5, .9, 4.95), hub = post(1.7, -5.2), mid = post(4.4, -9.4), west = post(-2.3, -9.3)
   const line = (o, ...pts) => pts.map((p, i) => p.clone().add(new Vector3(o * (i === 0 || i === pts.length - 1 ? .35 : 1), 0, 0)))
   const routes = [
-    line(.34, roof[0], hub, mid, roof[1]), line(-.34, roof[0], hub, west, roof[2]), line(.14, roof[0], hub, mid, post(2.9, -14.6), roof[3]),
-    line(-.14, roof[0], hub, roof[4]), line(.24, roof[0], hub, mid, post(7.9, -17.2), roof[5]), line(-.24, roof[0], hub, west, post(-6.6, -15.2), roof[6]),
+    line(.36, roof[0], hub, mid, roof[1]), line(-.36, roof[0], hub, west, roof[2]), line(.14, roof[0], hub, mid, post(2.9, -14.6), roof[3]),
+    line(-.14, roof[0], hub, roof[4]), line(.25, roof[0], hub, mid, post(7.9, -17.2), roof[5]), line(-.25, roof[0], hub, west, post(-6.6, -15.2), roof[6]),
   ]
-  const dark1 = line(0, roof[0], own, post(-6.2, -.6), post(-11.6, -2.8), post(-17.6, -5.2), post(-24.4, -7.8), post(-32, -10.4), new Vector3(-44, 6.4, -14))
-  const wires = [dark1, ...routes].map(pts => {
-    const c = new Wire(pts), g = new TubeGeometry(c, 40 * (pts.length - 1), .001, 3, false), m = wireMaterial()
-    // TubeGeometry samples by arc length only through getPointAt; plain t is what the light follows too
-    const mesh = new Mesh(g, m); mesh.frustumCulled = false; scene.add(mesh); return { curve: c, u: m.uniforms }
+  const astray = line(0, roof[0], own, post(-7.0, -.7), post(-12.4, -2.8), post(-18.4, -5.2), post(-25.4, -7.8), post(-33, -10.4), new Vector3(-46, 4.6, -15))
+  const wires = [astray, ...routes].map(pts => {
+    const c = new Wire(pts), g = new TubeGeometry(c, 46 * (pts.length - 1), .001, 4, false), m = wireMaterial()
+    const mesh = stand(g, m, false); mesh.frustumCulled = false; under.children[under.children.length - 1].frustumCulled = false; return { curve: c, u: m.uniforms }
   })
-  const poles = new Mesh(mergeGeometries(posts), solidMat); poles.castShadow = true; scene.add(poles)
-  const spark = glow(1.5, '#ffd9a0'); spark.visible = false; scene.add(spark)
+  // the far houses stay pale; everything that is always yours keeps its colour
+  const pale = woke(.22); all.push(pale); stand(mergeGeometries(far), pale.m, false); stand(mergeGeometries(poles), solid.m)
 
   mark('wires'); await breathe()
-  // chimney smoke
-  const N = 26, sm = new BufferGeometry(), sp = new Float32Array(N * 3), sd = new Float32Array(N)
-  for (let i = 0; i < N; i++) { const h = homes[i < 14 ? 0 : 1]; const c = Math.cos(.42), s = Math.sin(.42); sp.set(i < 14 ? [h.x + (.5 * c - .22 * s) * 1.12, h.y + 2.3, h.z + (-.5 * s - .22 * c) * 1.12] : [h.x + .45, h.y + 2.3, h.z - .3], i * 3); sd[i] = (i % 14) / 14 }
+  // stove smoke, and rain that comes only with the bad call
+  const N = 14, sm = new BufferGeometry(), sp = new Float32Array(N * 3), sd = new Float32Array(N)
+  for (let i = 0; i < N; i++) { const c = Math.cos(.36), s = Math.sin(.36); sp.set([(.5 * c - .3 * s) * 1.1, 3.95, (-.5 * s - .3 * c) * 1.1], i * 3); sd[i] = i / N }
   sm.setAttribute('position', new BufferAttribute(sp, 3)); sm.setAttribute('d', new BufferAttribute(sd, 1))
-  const smU = { uT: { value: 0 }, uC: { value: new Color('#e6c9b4') }, uS: { value: 1 }, uMap: { value: glowMap }, uA: { value: .16 } }
+  const smU = { uT: { value: 0 }, uC: { value: new Color() }, uS: { value: 1 }, uWind: { value: 0 } }
   const smoke = new Points(sm, new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: smU,
-    vertexShader: `attribute float d; uniform float uT,uS; varying float k; void main(){ k=fract(d+uT*.055); vec3 p=position; p.y+=k*2.3; p.x+=k*k*1.1+sin(k*7.+d*20.)*.13*k; vec4 m=modelViewMatrix*vec4(p,1.); gl_PointSize=uS*(.35+k*1.5)/-m.z; gl_Position=projectionMatrix*m; }`,
-    fragmentShader: `uniform vec3 uC; uniform sampler2D uMap; uniform float uA; varying float k; void main(){ float a=texture2D(uMap,gl_PointCoord).a; gl_FragColor=vec4(uC,a*uA*smoothstep(0.,.12,k)*(1.-k));
+    vertexShader: `attribute float d; uniform float uT,uS,uWind; varying float k; void main(){ k=fract(d+uT*.07); vec3 p=position; p.y+=k*(1.9-uWind); p.x+=k*k*(1.1+uWind*3.)+sin(k*7.+d*20.)*.12*k; vec4 m=modelViewMatrix*vec4(p,1.); gl_PointSize=uS*(.22+k*1.1)/-m.z; gl_Position=projectionMatrix*m; }`,
+    fragmentShader: `uniform vec3 uC; varying float k; void main(){ float r=length(gl_PointCoord-.5)*2.; gl_FragColor=vec4(uC,pow(max(0.,1.-r),1.6)*.42*smoothstep(0.,.1,k)*(1.-k));
       #include <colorspace_fragment>
     }` }))
-  smoke.frustumCulled = false; scene.add(smoke)
+  smoke.frustumCulled = false; smoke.renderOrder = 2; scene.add(smoke)
+  const R = 420, rg = new BufferGeometry(), rp = new Float32Array(R * 6), re = new Float32Array(R * 2)
+  for (let i = 0; i < R; i++) { const x = mix(-9, 9, rnd()), y = rnd() * 12, z = -1.5 - rnd() * 13; rp.set([x, y, z, x, y, z], i * 6); re[i * 2 + 1] = 1 }
+  rg.setAttribute('position', new BufferAttribute(rp, 3)); rg.setAttribute('e', new BufferAttribute(re, 1))
+  const rnU = { uT: { value: 0 }, uWind: { value: 0 } }
+  const rain = new LineSegments(rg, new ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, uniforms: rnU,
+    vertexShader: `attribute float e; uniform float uT; varying float vE; void main(){ vE=e; vec3 p=position; float y=mod(p.y-uT*(15.+p.z*.35),12.)-6.; p.y=y+e*.62; p.x+=-y*.3-e*.19*-1.; gl_Position=projectionMatrix*vec4(p,1.); }`,
+    fragmentShader: `uniform float uWind; varying float vE; void main(){ gl_FragColor=vec4(.16,.2,.18,uWind*.3*vE); }` }))
+  rain.frustumCulled = false; rain.renderOrder = 3; scene.add(rain)
 
-  mark('smoke'); await breathe()
+  mark('weather'); await breathe()
   // ---------- state ----------
   const conv = t => ({ c: t.slice(0, 7).map(h => new Color(h)), n: t.slice(7) })
-  const light = conv(TIMES.dusk), T = Object.fromEntries(Object.entries(TIMES).map(([k, v]) => [k, conv(v)]))
-  let to = T.dusk, view = 'open', W = 1, H = 1, portrait = true, lift = 0, dpr = 1
+  const light = conv(WEATHER.mist), T = Object.fromEntries(Object.entries(WEATHER).map(([k, v]) => [k, conv(v)]))
+  let to = T.mist, slowly = 0, view = 'open', W = 1, H = 1, portrait = true, dpr = 1
   const eye = { p: new Vector3(), a: new Vector3(), f: 40 }, from = { p: new Vector3(), a: new Vector3(), f: 40 }, goal = { p: new Vector3(), a: new Vector3(), f: 40 }
   let k = 1, dur = 2.6, path3 = null
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 }
-  const moon = new Color('#8f96bd')
-  let ghost = 0, shake = 0, shakeTo = 0, onLabels = null, run = null, darkOn = 0, darkTo = 0, darkHead = -1
+  let ghost = 0, shake = 0, badTo = 0, onLabels = null, run = null
 
   const aim = v => { const d = VIEWS[v][portrait ? 'p' : 'l']; goal.p.set(...d[0]); goal.a.set(...d[1]); goal.f = d[2] }
   function go(v, time, seconds = 2.6) {
@@ -347,22 +299,20 @@ export async function createScene(canvas, { still = false } = {}) {
     wake()
   }
   let quality = 1, slow = 0, last = 0, t0 = 0, raf = 0, frames = 0
-  const ink = new Color(), v3 = new Vector3(), amber = new Color('#ffb65c'), off = new Color('#2a2530')
+  const v3 = new Vector3(), INK = new Color('#1b3035'), RED = new Color('#d8412a'), SOUR = new Color('#f0d912'), GREY = new Color('#7d8a86')
 
   function frame(now) {
     raf = 0
     const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; t0 += dt; frames++
     if (frames > 40 && frames < 400 && quality > .6) { slow = slow * .95 + dt * .05; if (slow > .024) { quality *= .8; slow = .016; frames = 41; size() } }
-    // light of the hour
-    const e = still ? 1 : 1 - Math.exp(-dt * 1.7)
+    // the weather
+    const e = still ? 1 : 1 - Math.exp(-dt * (run && slowly ? .42 : 1.7))
     light.c.forEach((c, i) => c.lerp(to.c[i], e)); light.n = light.n.map((n, i) => mix(n, to.n[i], e))
-    const [a, b, c, f, hu, hd, su] = light.c
-    skyU.a.value.copy(a); skyU.b.value.copy(b); skyU.c.value.copy(c); skyU.uT.value = t0
-    skyU.uStars.value = mix(skyU.uStars.value, to === T.dawn ? 0 : to === T.dusk || to === T.warm ? .35 : 1, e)
-    scene.fog.color.copy(f); hemi.color.copy(hu); hemi.groundColor.copy(hd); sun.color.copy(su); hemi.intensity = light.n[0] * 1.25; sun.intensity = light.n[1]
-    landMat.color.setScalar(light.n[2])
-    ridges.forEach(m => m.material.color.copy(ink.copy(hd).multiplyScalar(.55)).lerp(ink.copy(f).lerp(c, .4), m.userData.haze))
-    awake.material.color.copy(off).lerp(amber, .86 * light.n[3] * (to === T.unknown ? .35 : 1)); smU.uC.value.copy(f).lerp(hu, .5); smU.uT.value = t0
+    const [a, b, c, f, hu, hd, su] = light.c, [up, down, den, wind] = light.n
+    skyU.a.value.copy(a); skyU.b.value.copy(b); skyU.c.value.copy(c); scene.fog.color.copy(f); scene.fog.density = den
+    hemi.color.copy(hu); hemi.groundColor.copy(hd); sun.color.copy(su); hemi.intensity = up; sun.intensity = down
+    for (const u of [skyU, wet, smU, rnU]) { u.uT.value = t0; u.uWind.value = wind }
+    wet.uWater.value.copy(f).lerp(a, .45).multiplyScalar(.5 / Math.max(.2, up * .32)); smU.uC.value.copy(c).lerp(hu, .3); rain.visible = wind > .3 && !still
     // camera
     if (k < 1) k = Math.min(1, k + dt / dur)
     const s = k * k * k * (k * (k * 6 - 15) + 10)
@@ -372,28 +322,29 @@ export async function createScene(canvas, { still = false } = {}) {
     camera.position.copy(eye.p); const reach = eye.p.distanceTo(eye.a)
     camera.position.x += ptr.x * reach * .035 + (still ? 0 : Math.sin(t0 * .16) * reach * .006); camera.position.y += -ptr.y * reach * .02 + (still ? 0 : Math.sin(t0 * .21) * reach * .004)
     camera.fov = eye.f; camera.lookAt(eye.a); camera.updateProjectionMatrix()
-    smU.uS.value = H * dpr * 1.1
-    // windows
+    smU.uS.value = H * dpr * 1.1; rain.quaternion.identity()
+    // homes
     for (const h of homes) {
-      h.now += (h.lit - h.now) * (still ? 1 : 1 - Math.exp(-dt * 3.2)); const w = h.now * light.n[3]
-      h.mat.color.copy(off).lerp(amber, Math.min(1, w)); h.g.material.opacity = .26 * w; h.pool.material.opacity = .42 * w
-      h.g.visible = h.pool.visible = w > .01
+      h.now += (h.lit - h.now) * (still ? 1 : 1 - Math.exp(-dt * 2.4)); h.mat.u.value = h.now
+      const g = h.flag; g.uUp.value = h.now; g.uFog.value.copy(f); g.uDen.value = den; g.uT.value = still ? 0 : t0; g.uWind.value = wind; g.uLight.value = Math.min(1, .4 + up * .3)
     }
     // wires
-    shake += (shakeTo - shake) * (1 - Math.exp(-dt * 6)); darkOn += (darkTo - darkOn) * (1 - Math.exp(-dt * 5))
-    const px = 1.05 * Math.tan(eye.f * Math.PI / 360) * 2 / H * .62
-    wires.forEach((w, i) => { w.u.uFog.value.copy(f); w.u.uDen.value = scene.fog.density; w.u.uPx.value = px; w.u.uT.value = still ? 0 : t0; w.u.uShake.value = i ? 0 : shake; w.u.uInk.value.copy(hd).multiplyScalar(.34); if (!i) { ghost += ((to === T.unknown ? 1 : 0) - ghost) * (1 - Math.exp(-dt * 1.5)); w.u.uInk.value.lerp(moon, ghost * .62) } })
+    shake += (badTo - shake) * (1 - Math.exp(-dt * 6)); ghost += ((to === T.gone ? 1 : 0) - ghost) * (1 - Math.exp(-dt * 1.5))
+    const px = 1.25 * Math.tan(eye.f * Math.PI / 360) * 2 / H * .62
+    wires.forEach((w, i) => { const u = w.u; u.uFog.value.copy(f); u.uDen.value = i ? den : den * .82; u.uPx.value = px; u.uT.value = still ? 0 : t0; u.uShake.value = i || still ? 0 : shake; u.uInk.value.copy(INK) })
     const D = wires[0].u
-    if (darkTo || darkOn > .02) { darkHead = still ? .1 : 1.1 - ((t0 * .62) % 1.35); D.uTint.value.set('#ff9a6a'); D.uTail.value = .12; D.uHead.value = 1.1; D.uOn.value = darkOn * (.34 + (still ? 0 : .3 * Math.sin(t0 * 9))) ; D.uHead.value = darkOn > .05 ? darkHead : -1 } else if (ghost > .2 && !still) { D.uTint.value.set('#c7a6a0'); D.uTail.value = .16; D.uOn.value = 0; D.uHead.value = ((t0 * .22) % 1.5) } else { D.uHead.value = -1; D.uOn.value = 0 }
+    if (badTo || shake > .02) { D.uTint.value.copy(SOUR); D.uTail.value = .16; D.uBump.value = 5; D.uOn.value = shake * (still ? .85 : .7 + .25 * Math.sin(t0 * 23)); D.uHead.value = still ? -1 : 1.05 - ((t0 * .7) % 1.2) }
+    else if (ghost > .2 && !still) { D.uTint.value.copy(GREY); D.uTail.value = .1; D.uBump.value = 2.2; D.uOn.value = 0; D.uHead.value = (t0 * .2) % 1.4 }
+    else { D.uHead.value = -1; D.uOn.value = 0 }
     if (run) {
       run.t = Math.min(1, run.t + dt / run.d); const q = run.t * run.t * (3 - 2 * run.t), u = wires[run.i + 1].u
-      u.uHead.value = q * 1.0; u.uTail.value = .5; run.w.curve.getPoint(q, spark.position); spark.visible = run.t < 1; spark.scale.setScalar(1.3 + .25 * Math.sin(t0 * 14))
-      if (run.t >= 1) { homes[run.i + 1].lit = 1; run.w.hold = 1; const r = run; run = null; r.done() }
-    } else spark.visible = false
-    wires.forEach((w, i) => { if (i && !(run && run.i === i - 1)) { const g = w.hold || 0; w.u.uOn.value += (g * .62 - w.u.uOn.value) * (1 - Math.exp(-dt * 2)); if (w.u.uHead.value > -1) w.u.uHead.value = w.u.uOn.value > .5 || !g ? -1 : w.u.uHead.value } })
+      u.uTint.value.copy(RED); u.uHead.value = q; u.uTail.value = 1.6; u.uBump.value = 6 * (1 - smooth(.96, 1, run.t))
+      if (run.t >= 1) { homes[run.i + 1].lit = 1; run.w.hold = 1; u.uOn.value = .6; const r = run; run = null; slowly = 0; r.done() }
+    }
+    wires.forEach((w, i) => { if (i && !(run && run.i === i - 1)) { w.u.uOn.value += ((w.hold || 0) - w.u.uOn.value) * (1 - Math.exp(-dt * 2.5)); if (w.u.uHead.value > -1 && (w.u.uOn.value > .9 || !w.hold)) w.u.uHead.value = -1 } })
     renderer.render(scene, camera)
-    if (onLabels) onLabels(homes.slice(1).map(h => { v3.set(h.x, h.y + 2.55, h.z).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H } }))
-    const moving = k < 1 || run || darkTo || Math.abs(to.n[0] - light.n[0]) > .004 || homes.some(h => Math.abs(h.now - h.lit) > .01) || wires.some((w, i) => i && Math.abs((w.hold || 0) * .62 - w.u.uOn.value) > .01)
+    if (onLabels) onLabels(homes.slice(1).map(h => { v3.set(h.x, FLOOR - .1, h.z + 1.1).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H } }))
+    const moving = k < 1 || run || badTo || Math.abs(to.n[0] - light.n[0]) > .004 || homes.some(h => Math.abs(h.now - h.lit) > .01) || wires.some((w, i) => i && Math.abs((w.hold || 0) - w.u.uOn.value) > .01)
     if (!still || moving) wake()
   }
   let started = false
@@ -411,14 +362,14 @@ export async function createScene(canvas, { still = false } = {}) {
 
   return {
     go,
-    ringing(on) { darkTo = on ? 1 : 0; shakeTo = on ? 1 : 0; wake() },
-    // your own light goes out along the wire, and the camera goes with it
+    ringing(on) { badTo = on ? 1 : 0; wake() },
+    // your own call goes out along the wire, the camera goes with it, and the fog lifts on the way
     ringBack(i = 0, seconds = 5.2) {
       return new Promise(done => {
         homes[i + 1].lit = 0; wires[i + 1].hold = 0
         run = { i, t: 0, d: still ? .01 : seconds, w: wires[i + 1], done }
-        view = 'them'; to = T.warm; from.p.copy(eye.p); from.a.copy(eye.a); from.f = eye.f; aim('them'); k = still ? 1 : 0; dur = seconds + .9
-        const lead = new Vector3(), over = new Vector3(3.4, 6.4, 1.2)
+        view = 'them'; to = T.clear; slowly = 1; from.p.copy(eye.p); from.a.copy(eye.a); from.f = eye.f; aim('them'); k = still ? 1 : 0; dur = seconds + .9
+        const lead = new Vector3(), over = new Vector3(3.6, 7.2, 2.4)
         path3 = still ? null : s => {
           const q = 1 - s; eye.p.set(0, 0, 0).addScaledVector(from.p, q * q * q).addScaledVector(over, 3 * q * q * s).addScaledVector(over, 3 * q * s * s * .55).addScaledVector(goal.p, 3 * q * s * s * .45 + s * s * s)
           const r = run ? run.t : 1; wires[i + 1].curve.getPoint(Math.min(1, r * r * (3 - 2 * r) + .06), lead)

@@ -26,7 +26,7 @@ function el(tag, props = {}, ...kids) {
 const svg = (html, cls, box) => { const t = document.createElement('template'); t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="${cls}" fill="none" aria-hidden="true">${html}</svg>`; return t.content.firstChild }
 const ps = list => list.map(t => el('p', {}, t))
 const h1 = t => el('h1', { tabindex: '-1' }, t)
-const lamp = (t, on, more = {}) => el('button', { cls: 'lamp', type: 'button', on, ...more }, el('span', {}, t))
+const onward = (t, on, more = {}) => el('button', { cls: 'go', type: 'button', on, ...more }, el('span', {}, t))
 const wire = (t, on, more = {}) => el('button', { cls: 'wire', type: 'button', on, ...more }, t)
 const HANDSET = '<path d="M5 15.5C5 9 11 5 20 5s15 4 15 10.500c0 1.600-1 2.700-2.600 2.700h-4.300c-1.500 0-2.500-1-2.600-2.500l-.2-2.300c-3.400-1-7.200-1-10.600 0l-.2 2.300c-.1 1.500-1.100 2.500-2.600 2.500H7.600C6 18.200 5 17.100 5 15.500Z" fill="currentColor"/>'
 const down = () => svg(HANDSET, 'handset', '0 0 40 22')
@@ -46,17 +46,17 @@ const sound = {
   arrive() { if (this.on) [392, 523.25, 659.25].forEach((f, i) => tone(f, ac.currentTime + .08 + i * .13, 1.5, .03)) },
 }
 
-// ---------- the valley ----------
-let valley = null
-const calls = []                                    // what the words asked for before the valley was ready
-const V = (name, ...a) => { if (valley) return valley[name](...a); calls.push([name, a]) }
-async function loadValley() {
+// ---------- the shore ----------
+let shore = null
+const calls = []                                    // what the words asked for before the shore was ready
+const V = (name, ...a) => { if (shore) return shore[name](...a); calls.push([name, a]) }
+async function loadShore() {
   try {
     const { createScene } = await import(new URL('scene.js', document.baseURI).href)
-    valley = await createScene($('#valley'), { still })
-    valley.labels(placeNames)
-    calls.splice(0).forEach(([n, a]) => { if (n !== 'ringBack') valley[n](...a) })
-    requestAnimationFrame(() => requestAnimationFrame(() => $('#valley').classList.add('up')))
+    shore = await createScene($('#shore'), { still })
+    shore.labels(placeNames)
+    calls.splice(0).forEach(([n, a]) => { if (n !== 'ringBack') shore[n](...a) })
+    requestAnimationFrame(() => requestAnimationFrame(() => $('#shore').classList.add('up')))
   } catch { body.classList.add('plain') }
 }
 let namesOn = false
@@ -65,15 +65,15 @@ function placeNames(at) {
   const all = everyone(), top = main.firstElementChild ? main.firstElementChild.getBoundingClientRect().top : innerHeight
   const wide = innerWidth / innerHeight > 1.05
   tags.forEach((t, i) => {
-    const p = all[i], a = at[i], show = namesOn && p && a.x > 8 && a.x < innerWidth - 8 && a.y > 50 && (wide || a.y < top - 6)
+    const p = all[i], a = at[i], show = namesOn && p && a.x > 8 && a.x < innerWidth - 8 && a.y > 50 && (wide || a.y + 32 < top)
     t.classList.toggle('on', !!show); if (!show) return
     if (t.textContent !== p.n) t.textContent = p.n
-    const w = t.offsetWidth / 2; t.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(w + 8, a.x)).toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,-100%)`
+    const w = t.offsetWidth / 2; t.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(w + 8, a.x)).toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,0)`
   })
 }
 const everyone = () => [...plan.people, ...(plan.other && plan.other.n ? [plan.other] : [])].slice(0, 6)
 
-function hour(h) { body.dataset.hour = h; const c = { dusk: '#2c2b45', night: '#0d101c', unknown: '#0b0d17', warm: '#252844', dawn: '#6f93a3' }[h]; $('meta[name=theme-color]').content = c }
+function hour(h) { body.dataset.hour = h; const c = { mist: '#a9c6c2', squall: '#76827a', gone: '#a7b0aa', lifting: '#9cc3c6', clear: '#84bcc6', noon: '#74b3c1' }[h]; $('meta[name=theme-color]').content = c }
 function look(view, time, names = false, sec) { hour(time); namesOn = names; V('go', view, time, sec) }
 
 // ---------- moving between moments ----------
@@ -129,97 +129,97 @@ const drawer = (q, list) => el('details', {}, el('summary', {}, q), ...ps(list))
 
 const SCREENS = {
   open() {
-    look('open', 'dusk'); V('people', 0)
-    return [title(), el('div', { cls: 'words' }, ps(W.open.p), lamp(W.open.go, () => show('ready')), wire(W.open.now, () => show('help')), el('p', { cls: 'small' }, W.open.small))]
+    look('open', 'mist'); V('people', 0)
+    return [title(), el('div', { cls: 'words' }, ps(W.open.p), onward(W.open.go, () => show('ready')), wire(W.open.now, () => show('help')), el('p', { cls: 'small' }, W.open.small))]
   },
   ready() {
-    look('home', 'dusk')
+    look('home', 'mist')
     const box = el('input', { type: 'checkbox', id: 'snd' }); box.checked = sound.on
     box.onchange = () => { sound.on = box.checked; if (box.checked) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); sound.arrive() } }
-    return [h1(W.ready.h), ps(W.ready.p), el('label', { cls: 'tick', for: 'snd' }, box, el('span', {}, W.ready.sound)), lamp(W.ready.go, () => show('ring')), wire(W.ready.skip, () => show('who'))]
+    return [h1(W.ready.h), ps(W.ready.p), el('label', { cls: 'tick', for: 'snd' }, box, el('span', {}, W.ready.sound)), onward(W.ready.go, () => show('ring')), wire(W.ready.skip, () => show('who'))]
   },
-  ring() { look('close', 'night', false, 2.2); V('ringing', true); sound.ring(); return [h1(W.ring.h), ps(W.ring.p), lamp(W.ring.go, () => { sound.click(); show('voice') })] },
+  ring() { look('close', 'squall', false, 2.2); V('ringing', true); sound.ring(); return [h1(W.ring.h), ps(W.ring.p), onward(W.ring.go, () => { sound.click(); show('voice') })] },
   voice() {
-    look('close', 'night'); V('ringing', true)
+    look('close', 'squall'); V('ringing', true)
     const more = el('p', { cls: 'answer', role: 'status' })
     const but = wire(W.voice.but, () => { more.textContent = W.voice.answer; but.remove() })
-    return [h1(W.voice.h), ps(W.voice.p), el('button', { cls: 'lamp down', type: 'button', on: () => { sound.click(); show('quiet') } }, down(), el('span', {}, W.voice.go)), but, more]
+    return [h1(W.voice.h), ps(W.voice.p), el('button', { cls: 'go hang', type: 'button', on: () => { sound.click(); show('quiet') } }, down(), el('span', {}, W.voice.go)), but, more]
   },
-  quiet() { look('unknown', 'unknown', false, 3.4); return [h1(W.quiet.h), ps(W.quiet.p), lamp(W.quiet.go, () => show('travel')), el('p', { cls: 'small' }, W.quiet.note)] },
+  quiet() { look('gone', 'gone', false, 3.4); return [h1(W.quiet.h), ps(W.quiet.p), onward(W.quiet.go, () => show('travel')), el('p', { cls: 'small' }, W.quiet.note)] },
   travel() {
-    hour('warm'); namesOn = false; const me = here
+    hour('clear'); namesOn = false; const me = here
     const go = () => { if (here === me) { sound.arrive(); show('home', { how: 'replace' }) } }
-    if (valley) valley.ringBack(0).then(() => setTimeout(go, still ? 900 : 500)); else setTimeout(go, 1800)
+    if (shore) shore.ringBack(0).then(() => setTimeout(go, still ? 900 : 500)); else setTimeout(go, 1800)
     return [h1(W.travel.h)]
   },
-  home() { look('them', 'warm'); return [h1(W.home.h), ps(W.home.p), lamp(W.home.go, () => show('who'))] },
+  home() { look('them', 'clear'); return [h1(W.home.h), ps(W.home.p), onward(W.home.go, () => show('who'))] },
 
   who() {
-    look('family', 'dusk', true); V('people', everyone().length)
+    look('family', 'lifting', true); V('people', everyone().length)
     const list = el('ul', { cls: 'people' }), slot = el('div'), warn = el('p', { cls: 'hint warn', role: 'status' })
-    const next = lamp(W.who.go, () => { if (form && form.name.value.trim() && !form.submit()) return; if (!plan.people.length) { warn.textContent = W.who.need; if (form) form.name.focus(); return } show('other') })
+    const next = onward(W.who.go, () => { if (form && form.name.value.trim() && !form.submit()) return; if (!plan.people.length) { warn.textContent = W.who.need; if (form) form.name.focus(); return } show('other') })
     let form = null
     const draw = focus => {
       list.replaceChildren(...plan.people.map((p, i) => el('li', {}, el('span', {}, el('b', {}, p.n), p.t ? el('small', {}, p.t) : null), el('button', { type: 'button', cls: 'quiet', 'aria-label': fill(W.who.remove, p.n), on: () => { plan.people.splice(i, 1); save(); V('people', everyone().length); draw() } }, svg('<path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', 'x', '0 0 24 24')))))
       list.hidden = !plan.people.length
       if (plan.people.length >= 5) { slot.replaceChildren(el('p', { cls: 'hint' }, W.who.full)); form = null; return }
       if (plan.people.length && !focus) { form = null; slot.replaceChildren(wire(W.who.another, () => draw(true), { cls: 'wire strong' })); return }
-      form = personForm(W.who, p => { plan.people.push(p); save(); warn.textContent = ''; if (valley) valley.light(plan.people.length - 1); V('people', plan.people.length - 1); sound.arrive(); draw() }, { label: W.who.add })
+      form = personForm(W.who, p => { plan.people.push(p); save(); warn.textContent = ''; if (shore) shore.light(plan.people.length - 1); V('people', plan.people.length - 1); sound.arrive(); draw() }, { label: W.who.add })
       slot.replaceChildren(form.f); if (focus) form.name.focus({ preventScroll: true })
     }
     draw(); return [h1(W.who.h), ps(W.who.p), list, slot, warn, next]
   },
   other() {
-    look('family', 'dusk', true)
+    look('family', 'lifting', true)
     const go = () => { V('people', everyone().length); show('ask') }
     const form = personForm(W.other, p => { plan.other = p; save(); go() }, { value: plan.other || {} })
-    return [h1(W.other.h), ps(W.other.p), form.f, lamp(W.other.go, () => form.submit()), wire(W.other.skip, () => { plan.other = null; save(); go() })]
+    return [h1(W.other.h), ps(W.other.p), form.f, onward(W.other.go, () => form.submit()), wire(W.other.skip, () => { plan.other = null; save(); go() })]
   },
   ask() {
-    look('family', 'warm', true)
+    look('family', 'clear', true)
     const own = el('textarea', { id: 'q', rows: '2', maxlength: '120' }), pick = el('div', { cls: 'choices', role: 'group', 'aria-label': W.ask.h })
     const mark = () => pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === plan.ask)))
     W.ask.choices.forEach(c => pick.append(el('button', { type: 'button', 'aria-pressed': 'false', on: () => { plan.ask = plan.ask === c ? '' : c; own.value = ''; save(); mark() } }, c)))
     if (plan.ask && !W.ask.choices.includes(plan.ask)) own.value = plan.ask
     own.oninput = () => { plan.ask = own.value.trim(); save(); mark() }; mark()
-    return [h1(W.ask.h), ps(W.ask.p), pick, el('label', { for: 'q' }, W.ask.own), own, el('p', { cls: 'hint' }, W.ask.warn), drawer(W.ask.more, W.ask.moreText), lamp(W.ask.go, () => show('never')), wire(W.ask.skip, () => { plan.ask = ''; save(); show('never') })]
+    return [h1(W.ask.h), ps(W.ask.p), pick, el('label', { for: 'q' }, W.ask.own), own, el('p', { cls: 'hint' }, W.ask.warn), drawer(W.ask.more, W.ask.moreText), onward(W.ask.go, () => show('never')), wire(W.ask.skip, () => { plan.ask = ''; save(); show('never') })]
   },
   never() {
-    look('family', 'night', true)
-    const next = lamp(W.never.go, () => { if (plan.agreed.filter(Boolean).length === 4) show('tryit') })
+    look('family', 'clear', true)
+    const next = onward(W.never.go, () => { if (plan.agreed.filter(Boolean).length === 4) show('tryit') })
     const label = next.firstChild, set = () => { const all = [0, 1, 2, 3].every(i => plan.agreed[i]); next.setAttribute('aria-disabled', String(!all)); label.textContent = all ? W.never.go : W.never.left }
-    const list = el('ul', { cls: 'vows' }, W.never.list.map((t, i) => { const b = el('button', { type: 'button', 'aria-pressed': String(!!plan.agreed[i]), on: () => { plan.agreed[i] = !plan.agreed[i]; b.setAttribute('aria-pressed', String(plan.agreed[i])); save(); sound.click(); set() } }, el('i', { cls: 'pane' }), el('span', {}, t)); return el('li', {}, b) }))
+    const list = el('ul', { cls: 'vows' }, W.never.list.map((t, i) => { const b = el('button', { type: 'button', 'aria-pressed': String(!!plan.agreed[i]), on: () => { plan.agreed[i] = !plan.agreed[i]; b.setAttribute('aria-pressed', String(plan.agreed[i])); save(); sound.click(); set() } }, svg('<path class="staff" d="M9 3v47"/><path class="flag" d="M10 5h30l-7 8 7 8H10z"/>', 'mast', '0 0 44 52'), el('span', {}, t)); return el('li', {}, b) }))
     set(); return [h1(W.never.h), ps(W.never.p), list, next]
   },
   tryit() {
     if (!plan.people.length) return SCREENS.who()
-    look('family', 'warm', true)
+    look('family', 'clear', true)
     const p = plan.people.find(x => tel(x.t)) || plan.people[0] || { n: '…' }, end = () => { plan.done = true; save(); show('keep') }
-    return [h1(W.tryit.h), el('p', {}, fill(W.tryit.p[0], p.n)), el('p', {}, W.tryit.p[1]), callLink(p), lamp(W.tryit.go, end), wire(W.tryit.skip, end)]
+    return [h1(W.tryit.h), el('p', {}, fill(W.tryit.p[0], p.n)), el('p', {}, W.tryit.p[1]), callLink(p), onward(W.tryit.go, end), wire(W.tryit.skip, end)]
   },
   keep() {
-    look('keep', 'dawn', true, 4.5); V('people', everyone().length)
+    look('keep', 'noon', true, 4.5); V('people', everyone().length)
     const sure = el('div', { cls: 'sure', hidden: true }, el('p', {}, W.keep.sure), wire(W.keep.yes, () => { try { localStorage.removeItem(KEY) } catch { /* nothing was kept */ } plan = { people: [], other: null, ask: '', agreed: [], done: false }; for (const k in drafts) delete drafts[k]; show('open', { how: 'replace' }) }), wire(W.keep.no, () => { sure.hidden = true }))
     const dial = everyone()
     return [h1(W.keep.h), el('p', { cls: 'lead' }, W.keep.lead),
       el('ol', { cls: 'steps' }, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2, dial.length ? el('div', { cls: 'dials' }, dial.map(p => callLink(p))) : null), el('li', {}, plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none), plan.ask ? el('li', {}, W.keep.s4, el('q', {}, plan.ask)) : null),
       el('h2', {}, W.keep.promise), el('ul', { cls: 'promised' }, W.never.list.map(t => el('li', {}, t))),
-      el('p', { cls: 'note' }, canSave ? W.keep.note : W.keep.unsaved), lamp(W.keep.print, () => { paper(); window.print() }), wire(W.keep.picture, picture), el('p', { cls: 'hint' }, W.keep.pictureNote),
+      el('p', { cls: 'note' }, canSave ? W.keep.note : W.keep.unsaved), onward(W.keep.print, () => { paper(); window.print() }), wire(W.keep.picture, picture), el('p', { cls: 'hint' }, W.keep.pictureNote),
       el('div', { cls: 'last' }, el('p', { cls: 'small' }, W.keep.where), wire(W.keep.change, () => show('who')), wire(W.keep.erase, () => { sure.hidden = false; sure.scrollIntoView({ block: 'center' }) }), sure, wire(W.keep.sources, () => show('sources')))]
   },
   help() {
-    look('home', 'dusk'); const known = everyone(), out = el('div', { cls: 'report', role: 'status' }), pick = el('div', { cls: 'choices short', role: 'group', 'aria-label': W.help.where })
+    look('home', 'mist'); const known = everyone(), out = el('div', { cls: 'report', role: 'status' }), pick = el('div', { cls: 'choices short', role: 'group', 'aria-label': W.help.where })
     W.places.forEach(([n, rows]) => pick.append(el('button', { type: 'button', 'aria-pressed': 'false', on: e => {
       pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)))
       out.replaceChildren(...rows.map(([who, num, href, note]) => el('p', {}, who, num ? el('a', { href, rel: 'noreferrer noopener', target: href.startsWith('tel') ? null : '_blank' }, num) : null, note ? el('small', {}, note) : null)))
     } }, n)))
     const paid = el('h2', { tabindex: '-1' }, W.help.paidH)
     return [h1(W.help.h), ps(W.help.p), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24')), el('ol', { cls: 'steps' }, el('li', {}, W.help.s[0]), el('li', {}, W.help.s[1], known.length ? el('div', { cls: 'dials' }, known.map(p => callLink(p))) : null), el('li', {}, W.help.s[2])), el('p', { cls: 'hint' }, W.help.land),
-      paid, ps(W.help.paid), el('p', { cls: 'label' }, W.help.where), pick, out, el('p', { cls: 'note' }, W.help.danger), lamp(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
+      paid, ps(W.help.paid), el('p', { cls: 'label' }, W.help.where), pick, out, el('p', { cls: 'note' }, W.help.danger), onward(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
   },
   sources() {
-    look('keep', 'dawn')
-    return [h1(W.sources.h), el('ul', { cls: 'sources' }, W.sources.list.map(([t, who, href]) => el('li', {}, t, el('a', { href, target: '_blank', rel: 'noreferrer noopener' }, who)))), el('p', { cls: 'note' }, W.sources.note), lamp(W.back, () => depth ? history.back() : show('keep'))]
+    look('keep', 'noon')
+    return [h1(W.sources.h), el('ul', { cls: 'sources' }, W.sources.list.map(([t, who, href]) => el('li', {}, t, el('a', { href, target: '_blank', rel: 'noreferrer noopener' }, who)))), el('p', { cls: 'note' }, W.sources.note), onward(W.back, () => depth ? history.back() : show('keep'))]
   },
 }
 
@@ -238,10 +238,10 @@ addEventListener('beforeprint', paper)
 async function picture() {
   const c = el('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d')
   await document.fonts.load('400 90px "Averia Serif Libre"')
-  x.fillStyle = '#26301f'; x.fillRect(0, 0, 1080, 1350)
-  if (valley) { const s = valley.picture(), r = Math.min(s.width / 1080, s.height / 1350); const w = 1080 * r, h = 1350 * r; x.drawImage(s, innerWidth > innerHeight ? s.width - w : (s.width - w) / 2, 0, w, h, 0, 0, 1080, 1350) }
-  const g = x.createLinearGradient(0, 560, 0, 960); g.addColorStop(0, 'rgba(32,40,28,0)'); g.addColorStop(1, 'rgba(32,40,28,1)'); x.fillStyle = g; x.fillRect(0, 560, 1080, 790)
-  x.fillStyle = '#fbeed6'; x.font = '700 104px "Averia Serif Libre"'; x.fillText(W.picture.a, 80, 985); x.font = '400 80px "Averia Serif Libre"'; x.fillText(W.picture.b, 80, 1090); x.fillText(W.picture.c, 80, 1184); x.fillStyle = '#ffc885'; x.font = '400 46px "Averia Serif Libre"'; x.fillText(W.picture.d, 80, 1278)
+  x.fillStyle = '#dfe6dc'; x.fillRect(0, 0, 1080, 1350)
+  if (shore) { const s = shore.picture(), r = Math.min(s.width / 1080, s.height / 1350); const w = 1080 * r, h = 1350 * r; x.drawImage(s, innerWidth > innerHeight ? s.width - w : (s.width - w) / 2, 0, w, h, 0, 0, 1080, 1350) }
+  const g = x.createLinearGradient(0, 560, 0, 960); g.addColorStop(0, 'rgba(223,230,220,0)'); g.addColorStop(1, 'rgba(223,230,220,1)'); x.fillStyle = g; x.fillRect(0, 560, 1080, 790)
+  x.fillStyle = '#17292d'; x.font = '700 104px "Averia Serif Libre"'; x.fillText(W.picture.a, 80, 985); x.font = '400 80px "Averia Serif Libre"'; x.fillText(W.picture.b, 80, 1090); x.fillText(W.picture.c, 80, 1184); x.fillStyle = '#a8301a'; x.font = '400 46px "Averia Serif Libre"'; x.fillText(W.picture.d, 80, 1278)
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), file = new File([blob], 'hang-up-ring-back.jpg', { type: 'image/jpeg' })
   if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [file] }) } catch { /* they changed their mind */ } return }
   const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
@@ -253,5 +253,5 @@ async function picture() {
 }
 const awake = () => body.classList.add('awake')
 setTimeout(awake, 1600)
-requestAnimationFrame(() => setTimeout(() => loadValley().then(awake), 60))
+requestAnimationFrame(() => setTimeout(() => loadShore().then(awake), 60))
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('offline.js').catch(() => {})

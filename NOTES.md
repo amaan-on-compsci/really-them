@@ -16,7 +16,7 @@
 - Nothing on it helps someone run the scam.
 
 ## The idea
-Anyone can ring you. When you ring them, you choose where it goes. Everything on the page serves that: a call comes down a wire from the dark, you hang up, and your own light runs along the wire to their window.
+Anyone can ring you. When you ring them, you choose where it goes. Everything on the page serves that: a call comes down a wire out of the fog, you hang up, and as you ring back the fog lifts along the wire until you can see their house. A flag goes up when somebody is home.
 
 ## What the advice rests on (read at the source, 23 December 2026)
 | We say | Source |
@@ -46,4 +46,4 @@ Asking about "last time we were together" is our own idea. It follows from the m
 
 ## Working on it
 `npm install`, then `node build.mjs` makes `site/`, which is plain files. `node check.mjs` uses it like a person would, in your own Chrome.
-Fonts: Averia Serif Libre and Atkinson Hyperlegible Next, both SIL Open Font License. 3D: three.js, MIT. The lettering and the valley are drawn in code.
+Fonts: Averia Serif Libre and Atkinson Hyperlegible Next, both SIL Open Font License. 3D: three.js, MIT. The lettering and the tidal flats are drawn in code.

@@ -20,16 +20,17 @@ Anyone can ring you. When you ring them, you choose where it goes. Everything on
 
 On a slow phone the picture gets softer, then stands still. The words and buttons never wait for it.
 
-## What the advice rests on (read at the source, 23 December 2026)
+## What the advice rests on (read at the source, 23 and 24 December 2026)
 | We say | Source |
 |---|---|
 | Hang up and ring back on a number you already have | Canadian Anti-Fraud Centre, FTC, UK Stop! Think Fraud |
 | No answer? Ring another relative or friend | FTC alert, November 2026 |
 | Can't hang up? Ask what only the real person would know | FTC |
-| On a landline, use another phone | UK Report Fraud, seen only through a search result because their site refuses automated visits |
+| On a landline, use another phone. Only that one? Ring someone you know first, or wait 15 minutes | Age UK. Official advice on the wait differs: Report Fraud 5 minutes, Age UK 10 to 15, nidirect 20 |
+| Restart the device, then ring the bank | California Attorney General, for computers. We found no official page that says it for phones, so the page says "should" |
 | A secret word is allowed but comes second | FBI, UK Stop! Think Fraud and Starling Bank recommend one. We found no study showing it works. In a 2015 Google study 40% of English-speaking US users couldn't recall their secret answers |
 | Warnings carry over to other scams, at least for a while | Scheibe and others, 2014. Past fraud victims got a mock scam call two or four weeks after a warning. After a warning about a different scam, fewer accepted outright at four weeks (p = .005; two weeks only a trend, p = .064), though they hedged rather than refused. The same-scam warning beat no warning at two weeks but not at four. Comparing two weeks with four directly showed no significant difference for either (p = .383 and .138), so "wears off" is not firm. It tested warnings. Teaching one habit is our judgement, not their finding |
-| Practise it, and come back to it | Trial with over 4,000 US adults, 2022: training raised detection without lowering trust in real messages, but faded. It covered letters, email and SMS, not voice calls |
+| Practise it, and come back to it | Trial with over 4,000 US adults, 2022: training raised detection without lowering trust in real messages, but faded. The effect showed for email, not clearly for letters or SMS. No voice calls |
 
 Asking about "last time we were together" is our own idea. It follows from the memory problem. Nobody has tested it, and a posted photo could give the answer away.
 

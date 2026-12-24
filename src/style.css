@@ -112,8 +112,9 @@ details { margin-block: .3rem } details p { margin-block-start: .6rem } summary 
 .screen { flex: none; width: 72px } @media (max-height: 780px) { @container (max-width: 14rem) { .screen { display: none } } } .case { fill: var(--ink) } .who { fill: none; stroke: #f4f1e499; stroke-width: 4; stroke-linecap: round } .end { fill: #d23a1f } .hs { color: var(--pale); fill: var(--pale) }
 .lead { font: 400 1.3rem/1.35 "Averia Serif Libre", serif; color: var(--red) }
 .steps { counter-reset: s; display: grid; gap: .9rem; margin-block-start: .3rem }
-.steps li { counter-increment: s; position: relative; padding-inline-start: 2.6rem; font: 400 1.4rem/1.3 "Averia Serif Libre", Georgia, serif }
+.steps li { counter-increment: s; position: relative; padding-inline-start: 2.6rem; font: 400 min(1.4rem, 13vw)/1.3 "Averia Serif Libre", Georgia, serif }
 .steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: -.14em; font-size: 2.1rem; line-height: 1.2; color: var(--red) }
+.steps li > p { font: 400 1.1875rem/1.45 "Atkinson Hyperlegible Next", system-ui, sans-serif; margin-block-start: .5rem }
 .at-keep .steps li:first-child { font-weight: 700; font-size: 1.75rem; line-height: 1.25 }
 q { display: block; quotes: none; color: var(--red) }
 .dials { display: grid; gap: .5rem; margin-block: .7rem .2rem; margin-inline-start: -2.6rem }

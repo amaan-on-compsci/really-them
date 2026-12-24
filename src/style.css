@@ -104,9 +104,12 @@ details { margin-block: .3rem } details p { margin-block-start: .6rem } summary 
 
 /* the plan */
 .at-keep, .at-sources { padding-block-start: 40svh }
-.at-help { padding-block-start: calc(3.6rem + env(safe-area-inset-top)); justify-content: flex-start } .at-help .moment { min-height: calc(100svh - 3.6rem); padding-block-start: .6rem } .at-help .moment::before { background: linear-gradient(color-mix(in srgb, var(--earth) 62%, transparent), color-mix(in srgb, var(--earth) 90%, transparent) 7rem, var(--earth) 16rem) }
+.at-help { padding-block-start: calc(min(3.6rem, 66px) + env(safe-area-inset-top)); justify-content: flex-start } .at-help .moment { min-height: calc(100svh - 3.6rem); padding-block-start: .6rem } .at-help .moment::before { background: linear-gradient(color-mix(in srgb, var(--earth) 62%, transparent), color-mix(in srgb, var(--earth) 90%, transparent) 7rem, var(--earth) 16rem) }
 .stop { display: flex; flex-wrap: wrap; align-items: center; gap: min(1rem, 18px) } .stop > div { flex: 1 1 11rem } .stop h1 { font-size: clamp(min(2rem, 14vw), 9.8vw, 3.1rem); line-height: 1.02; color: #b3331c; margin-block-end: .4rem } .stop p { font-weight: 600; line-height: 1.38 }
-.screen { flex: none; width: 72px } .case { fill: var(--ink) } .who { fill: none; stroke: #f4f1e499; stroke-width: 4; stroke-linecap: round } .end { fill: #d23a1f } .hs { color: var(--pale); fill: var(--pale) }
+/* with very large text there is only room for hanging up and "I already paid", so those two come first */
+.first { container-type: inline-size } .first > div { display: flex; flex-direction: column; gap: .8rem }
+@container (max-width: 14rem) { .stop { gap: 0 } .stop h1 { font-size: 12.4vw; margin-block-end: .2rem } .stop p { font-size: 1rem; line-height: 1.28 } .first .jump { font-size: 1rem; line-height: 1.2; min-height: 0; padding: .4rem .6rem; gap: .3rem } .first > div { gap: .4rem } .first .jump ~ p, .first p.after { order: 1 } }
+.screen { flex: none; width: 72px } @media (max-height: 780px) { @container (max-width: 14rem) { .screen { display: none } } } .case { fill: var(--ink) } .who { fill: none; stroke: #f4f1e499; stroke-width: 4; stroke-linecap: round } .end { fill: #d23a1f } .hs { color: var(--pale); fill: var(--pale) }
 .lead { font: 400 1.3rem/1.35 "Averia Serif Libre", serif; color: var(--red) }
 .steps { counter-reset: s; display: grid; gap: .9rem; margin-block-start: .3rem }
 .steps li { counter-increment: s; position: relative; padding-inline-start: 2.6rem; font: 400 1.4rem/1.3 "Averia Serif Libre", Georgia, serif }
@@ -153,8 +156,8 @@ q { display: block; quotes: none; color: var(--red) }
   body > *:not(#paper) { display: none !important }
   #paper { display: block; font: 400 13pt/1.4 "Atkinson Hyperlegible Next", "Averia Serif Libre", sans-serif; color: #111 }
   #paper .sign { display: block; width: 100%; margin: 0 0 4mm; stroke: #111; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; overflow: hidden }
-  #paper h2, #paper h3 { color: #111; font: 700 19pt/1.2 "Averia Serif Libre", serif; margin: 0 0 3mm } #paper h3 { font-size: 15pt; margin-top: 7mm }
-  #paper ol { padding-left: 8mm; font: 400 18pt/1.45 "Averia Serif Libre", serif } #paper ol li:first-child { font-weight: 700; font-size: 25pt }
-  #paper .rows { margin-top: 5mm } .row { display: grid; grid-template-columns: 42mm 1fr 1.2fr; align-items: end; padding: 2.5mm 0; border-bottom: .3mm solid #111; font-size: 14pt; break-inside: avoid } .row b { font: 700 18pt/1.1 "Averia Serif Libre", serif } .row em { font-style: normal; font-size: 17pt } 
-  #paper .q { margin-top: 5mm; font-size: 14pt } #paper .q small { display: block; color: #333; font-size: 11pt } #paper ul { padding-left: 6mm }
+  #paper h2, #paper h3 { color: #111; font: 700 19pt/1.2 "Averia Serif Libre", serif; margin: 0 0 3mm } #paper h3 { font-size: 15pt; margin: 5mm 0 1.5mm }
+  #paper ol { padding-left: 10mm; margin: 0; font: 400 18pt/1.4 "Averia Serif Libre", serif } #paper ol li:first-child { font-weight: 700; font-size: 25pt }
+  #paper .rows { margin-top: 3mm } .row span { white-space: nowrap } .row { display: grid; grid-template-columns: 37mm 1.3fr 1fr; column-gap: 3mm; align-items: end; padding: 1.7mm 0; border-bottom: .3mm solid #111; font-size: 14pt; break-inside: avoid } .row b { font: 700 17pt/1.1 "Averia Serif Libre", serif } .row em { font-style: normal; font-size: 15pt } 
+  #paper .q { margin-top: 5mm; font-size: 14pt } #paper .q small { display: block; color: #333; font-size: 11pt } #paper ul { padding-left: 6mm; margin: 0 }
 }

@@ -64,8 +64,8 @@ export default {
     call: 'Ring {name}', byHand: 'Find {name} in your contacts', unsaved: 'This browser won’t save it. Print it or copy it down before you close the page.', sources: 'Where this advice comes from',
   },
   help: {
-    h: 'Hang up now', how: 'Press the red button on your phone’s call screen. This page can’t press it for you.', p: ['If it’s a message, stop replying. You don’t have to be polite, and you don’t have to explain.'],
-    then: 'Then', s: ['Ring them, or your bank, on a number you already had.', 'No answer? Ring someone else you trust and tell them.'],
+    h: 'Hang up now', how: 'Press the red button on your phone’s call screen. This page can’t press it for you.', p: ['If it’s a message, stop replying. You don’t have to be polite, and you don’t have to explain.', 'Did you let them into your phone or computer, or show them your screen? Turn it off now. That should cut them off. Then ring your bank, from another phone if you can.'],
+    then: 'Then', s: ['Ring the real person, or your bank. Find the number in your contacts or on your bank card. Don’t ring back from the call list, and don’t use a number this caller gave you.', 'No answer? Ring someone else you trust and tell them.'],
     land: 'On a landline, use a different phone if you can. Some callers can hold the line open.',
     jump: 'I already paid, or gave a code',
     paidH: 'Already paid, or gave a code?', paid: ['Ring your bank now, on the number on the back of your card. Ask them to stop the payment.', 'Then report it. It happens to careful people, and telling someone quickly helps.'],
@@ -82,6 +82,7 @@ export default {
     h: 'Where this comes from',
     list: [
       ['Hang up and call the person on a number you already have. Fraud agencies recommend this. We found no study that measured how often it stops a scam.', 'Canadian Anti-Fraud Centre', 'https://antifraudcentre-centreantifraude.ca/scams-fraudes/emergency-urgence-eng.htm'],
+      ['Let someone into your computer? Shut it down or restart it, which should cut them off.', 'California Attorney General', 'https://oag.ca.gov/consumers/general/tech-support-scams'],
       ['Can’t hang up? Ask something only the real person would know.', 'US Federal Trade Commission', 'https://consumer.ftc.gov/articles/scammers-use-fake-emergencies-steal-your-money'],
       ['Agree on a secret word with your family.', 'FBI', 'https://www.ic3.gov/PSA/2024/PSA241203'],
       ['Listeners took a copied voice for the real person about 80% of the time. These were strangers’ voices, not family.', 'Barrington, Cooper and Farid, 2025', 'https://arxiv.org/abs/2410.03791'],

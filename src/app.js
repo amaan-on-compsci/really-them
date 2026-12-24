@@ -13,7 +13,7 @@ try { plan = Object.assign(plan, JSON.parse(localStorage.getItem(KEY) || '{}')) 
 function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); canSave = true } catch { canSave = false } }
 const ascii = n => (n || '').replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, d => (d.charCodeAt(0) - (d < '\u06f0' ? 0x660 : d < '\u0966' ? 0x6f0 : 0x966)))
 // "+44 (0)20" is dialled without the 0, and two numbers in one box are no number at all
-const tel = n => { const t = ascii(n).trim().replace(/^(\+[\d\s.-]*)\(0\)/, '$1'), d = t.replace(/\D/g, ''); if (t.split('/').filter(x => x.replace(/\D/g, '').length > 5).length > 1) return ''; return /^\+?[\d\s().\/-]+$/.test(t) && d.length > 2 && d.length < 16 ? (t[0] === '+' ? '+' : '') + d : '' }
+const tel = n => { const t = ascii(n).trim().replace(/^((?:\+|00|011)[\d\s.-]*)\(\s*0\s*\)/, '$1'), d = t.replace(/\D/g, ''); if (t.split('/').filter(x => x.replace(/\D/g, '').length > 5).length > 1) return ''; return /^\+?[\d\s().\/-]+$/.test(t) && d.length > 2 && d.length < 16 ? (t[0] === '+' ? '+' : '') + d : '' }
 
 // ---------- small builders ----------
 function el(tag, props = {}, ...kids) {

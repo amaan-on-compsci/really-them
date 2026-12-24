@@ -29,6 +29,8 @@ const h1 = t => el('h1', { tabindex: '-1' }, t)
 const onward = (t, on, more = {}) => el('button', { cls: 'go', type: 'button', on, ...more }, el('span', {}, t))
 const wire = (t, on, more = {}) => el('button', { cls: 'wire', type: 'button', on, ...more }, t)
 const HANDSET = '<path d="M5 15.5C5 9 11 5 20 5s15 4 15 10.500c0 1.600-1 2.700-2.600 2.700h-4.300c-1.500 0-2.500-1-2.600-2.500l-.2-2.300c-3.400-1-7.200-1-10.600 0l-.2 2.300c-.1 1.500-1.100 2.500-2.600 2.500H7.600C6 18.200 5 17.100 5 15.500Z" fill="currentColor"/>'
+// ringing out: the handset is up at your ear, with your voice going out of it
+const up = () => svg('<path fill="currentColor" d="M8.200 3.300 5.300 4.900C3.400 6 3 8.200 3.600 10.500c1.900 7.300 8 13.500 15.400 15.600 2.300.7 4.600.2 5.700-1.700l1.600-2.800c.6-1 .3-2.200-.7-2.800l-4.300-2.500c-.9-.5-2-.3-2.700.5l-1.500 1.800c-3.300-1.500-5.900-4.200-7.300-7.500l1.800-1.400c.8-.7 1-1.800.5-2.700L9.800 4c-.3-.7-1-1-1.600-.7Z"/><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M17.500 8.200c2 .5 3.600 2.100 4.100 4.100M18.300 3.200c4.200.9 7.500 4.200 8.400 8.400"/>', 'lifted', '0 0 30 30')
 const down = () => svg(HANDSET, 'handset', '0 0 40 22')
 
 // ---------- sound, only if asked for ----------
@@ -63,12 +65,13 @@ let namesOn = false
 const tags = Array.from({ length: 6 }, () => $('#names').appendChild(el('span')))
 function placeNames(at) {
   const all = everyone(), top = main.firstElementChild ? main.firstElementChild.getBoundingClientRect().top : innerHeight
-  const wide = innerWidth / innerHeight > 1.05
+  const wide = innerWidth / innerHeight > 1.05, edge = wide && main.firstElementChild ? main.firstElementChild.getBoundingClientRect().right - 16 : 0      // never behind the words
   tags.forEach((t, i) => {
     const p = all[i], a = at[i], show = namesOn && p && a.x > 8 && a.x < innerWidth - 8 && a.y > 50 && (wide || a.y + 32 < top)
     t.classList.toggle('on', !!show); if (!show) return
     if (t.textContent !== p.n) t.textContent = p.n
-    const w = t.offsetWidth / 2; t.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(w + 8, a.x)).toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,0)`
+    const w = t.offsetWidth / 2; if (wide && a.x - w < edge) { t.classList.remove('on'); return }
+    t.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(w + 8, a.x)).toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,0)`
   })
 }
 const everyone = () => [...plan.people, ...(plan.other && plan.other.n ? [plan.other] : [])].slice(0, 6)
@@ -117,20 +120,20 @@ function personForm(words, done, { value = {}, label } = {}) {
     if (t && !tel(t)) { bad.textContent = W.who.bad; num.setAttribute('aria-invalid', 'true'); num.focus(); return false }
     delete drafts[me]; done({ n, t }); return true
   }
-  const f = el('form', { novalidate: true }, el('label', { for: 'n' }, words.name), name, el('label', { for: 't' }, words.number), num, bad, el('p', { cls: 'hint', id: 'hint' }, W.who.hint),
+  const f = el('form', { novalidate: true }, el('label', { for: 'n' }, words.name), name, el('label', { for: 't' }, words.number), num, bad, el('p', { cls: 'hint', id: 'hint' }, W.who.hint + (me === 'who' && !plan.people.length ? ' ' + W.who.why : '')),
     'contacts' in navigator && 'ContactsManager' in window ? wire(W.who.pick, async () => { try { const [c] = await navigator.contacts.select(['name', 'tel']); if (c) { name.value = (c.name?.[0] || '').slice(0, 40); num.value = c.tel?.[0] || '' } } catch { /* they closed it */ } }) : null,
     label ? el('button', { cls: 'wire strong', type: 'submit' }, label) : null)
   f.addEventListener('input', () => { drafts[me] = { n: name.value, t: num.value }; bad.textContent = ''; num.removeAttribute('aria-invalid') })
   f.addEventListener('submit', e => { e.preventDefault(); submit() })
   return { f, submit, name }
 }
-const callLink = p => { const n = tel(p.t), words = el('span', {}, el('b', {}, fill(W.keep.call, p.n)), el('small', {}, n ? p.t : W.keep.byHand)); return n ? el('a', { cls: 'dial', href: 'tel:' + n }, down(), words) : el('div', { cls: 'dial hand' }, down(), words) }
+const callLink = p => { const n = tel(p.t); return n ? el('a', { cls: 'dial', href: 'tel:' + n }, up(), el('span', {}, el('b', {}, fill(W.keep.call, p.n)), el('small', {}, p.t))) : el('p', { cls: 'find' }, fill(W.keep.byHand, p.n)) }
 const drawer = (q, list) => el('details', {}, el('summary', {}, q), ...ps(list))
 
 const SCREENS = {
   open() {
     look('open', 'mist'); V('people', 0)
-    return [title(), el('div', { cls: 'words' }, ps(W.open.p), onward(W.open.go, () => show('ready')), wire(W.open.now, () => show('help')), el('p', { cls: 'small' }, W.open.small))]
+    return [title(), el('div', { cls: 'words' }, ps(W.open.p), onward(W.open.go, () => show('ready')), el('button', { cls: 'urgent', type: 'button', on: () => show('help') }, W.now), el('p', { cls: 'small' }, W.open.small))]
   },
   ready() {
     look('home', 'mist')
@@ -215,7 +218,9 @@ const SCREENS = {
       out.replaceChildren(...rows.map(([who, num, href, note]) => el('p', {}, who, num ? el('a', { href, rel: 'noreferrer noopener', target: href.startsWith('tel') ? null : '_blank' }, num) : null, note ? el('small', {}, note) : null)))
     } }, n)))
     const paid = el('h2', { tabindex: '-1' }, W.help.paidH)
-    return [h1(W.help.h), ps(W.help.p), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24')), el('ol', { cls: 'steps' }, el('li', {}, W.help.s[0]), el('li', {}, W.help.s[1], known.length ? el('div', { cls: 'dials' }, known.map(p => callLink(p))) : null), el('li', {}, W.help.s[2])), el('p', { cls: 'hint' }, W.help.land),
+    // a drawing of the call screen, so nobody takes this for a button that ends the call
+    const screen = svg('<rect x="2" y="2" width="60" height="108" rx="10" class="case"/><path d="M20 27h24M25 38h14" class="who"/><circle cx="32" cy="84" r="15" class="end"/><g transform="translate(22.500 79) scale(.475)" class="hs">' + HANDSET + '</g>', 'screen', '0 0 64 112')
+    return [el('div', { cls: 'stop' }, screen, el('div', {}, h1(W.help.h), el('p', {}, W.help.how))), ps(W.help.p), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24')), el('p', { cls: 'label' }, W.help.then), el('ol', { cls: 'steps' }, el('li', {}, W.help.s[0], known.length ? el('div', { cls: 'dials' }, known.map(p => callLink(p))) : null), el('li', {}, W.help.s[1])), el('p', {}, W.help.land),
       paid, ps(W.help.paid), el('p', { cls: 'label' }, W.help.where), pick, out, el('p', { cls: 'note' }, W.help.danger), onward(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
   },
   sources() {

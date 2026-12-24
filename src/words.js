@@ -2,10 +2,10 @@
 // {name} is replaced with a person's name.
 export default {
   title: 'Really them?',
-  back: 'Back', now: 'Is it happening now?', close: 'Close',
+  back: 'Back', now: 'It’s happening now', close: 'Close',
   open: {
     p: ['A scam can copy a voice now, or your bank’s letter, or a face on a video call.', 'One small habit doesn’t depend on spotting the fake. Learn it together in a few minutes.'],
-    go: 'Show us', now: 'It’s happening right now',
+    go: 'Show us',
     small: 'Free. No account. What you write stays on this device.',
   },
   ready: {
@@ -30,7 +30,7 @@ export default {
   },
   who: {
     h: 'Whose voice would you act on without thinking?', p: ['Write them down. Your children, your parents, your best friend. Up to five.'],
-    name: 'Name', number: 'Their number, if you like', hint: 'Copy it from your contacts, never from a message.',
+    name: 'Name', number: 'Their number, if you like', hint: 'Copy it from your contacts, never from a message.', why: 'With the number, you can ring them from your plan.',
     bad: 'That doesn’t look like a phone number. Fix it, or leave it empty and ring them from your contacts.', add: 'Add them', another: 'Add another', pick: 'Choose from contacts', remove: 'Remove {name}', go: 'Next', full: 'That’s five. Plenty.', need: 'Write one name first.',
   },
   other: {
@@ -61,11 +61,11 @@ export default {
     note: 'Some phones and tablets clear pages like this one after a week or so, so put it on paper too. Copying it by hand is fine. Don’t post a photo of it.',
     where: 'It’s saved only in this browser. Anyone who can open this device can read it.',
     change: 'Change it', erase: 'Erase it', sure: 'Erase the plan from this device?', yes: 'Yes, erase it', no: 'Keep it',
-    call: 'Ring {name}', byHand: 'Ring from your contacts', unsaved: 'This browser won’t save it. Print it or copy it down before you close the page.', sources: 'Where this advice comes from',
+    call: 'Ring {name}', byHand: 'Find {name} in your contacts', unsaved: 'This browser won’t save it. Print it or copy it down before you close the page.', sources: 'Where this advice comes from',
   },
   help: {
-    h: 'Hang up now', p: ['You don’t have to be polite, and you don’t have to explain.'],
-    s: ['Hang up, or stop replying.', 'Ring them, or your bank, on a number you already had.', 'No answer? Ring someone else you trust and tell them.'],
+    h: 'Hang up now', how: 'Press the red button on your phone’s call screen. This page can’t press it for you.', p: ['If it’s a message, stop replying. You don’t have to be polite, and you don’t have to explain.'],
+    then: 'Then', s: ['Ring them, or your bank, on a number you already had.', 'No answer? Ring someone else you trust and tell them.'],
     land: 'On a landline, use a different phone if you can. Some callers can hold the line open.',
     jump: 'I already paid, or gave a code',
     paidH: 'Already paid, or gave a code?', paid: ['Ring your bank now, on the number on the back of your card. Ask them to stop the payment.', 'Then report it. It happens to careful people, and telling someone quickly helps.'],

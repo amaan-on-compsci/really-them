@@ -22,7 +22,7 @@ body[data-hour=noon] { --earth: #e4eadd }
 
 #bar { position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 0; display: flex; align-items: center; gap: .5rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem; pointer-events: none }
 #bar > * { pointer-events: auto }
-#now { margin-inline-start: auto }
+#now { margin-inline-start: auto } #back svg { flex: none }
 #tag { margin-inline: auto; font: 400 min(1.0625rem, 22px)/1 "Averia Serif Libre", serif; color: var(--pale); padding: .55rem .9rem .6rem; background: #17292de0; border-radius: 3px }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; -webkit-tap-highlight-color: transparent }
 .quiet { min-height: 48px; min-width: 48px; padding: .4rem .7rem; display: inline-flex; align-items: center; gap: .35rem; font-size: min(1.0625rem, 22px); color: var(--ink); background: #eef1e6d9; border-radius: 3px }

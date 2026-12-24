@@ -238,10 +238,12 @@ const SCREENS = {
 function paper() {
   const a = word('really', 90, 260, 900, 110), x = a.end + 220, b = word('them', x, 260, 110, 1200), row = (t, p) => el('div', { cls: 'row' }, el('span', {}, t), el('b', {}, p.n), el('em', { cls: p.t ? '' : 'blank' }, p.t || ''))
   const head = svg(`<path d="${a.d}"/><path d="${b.d}"/><path d="${stroke(cross, x, 260)}"/><path d="${stroke(query, b.end + 30, 250)}"/><circle cx="${b.end + 58}" cy="232" r="7" fill="#111"/>`, 'sign', '0 10 1500 380')
+  $('#paper').className = everyone().length > 3 || plan.ask.length > 70 ? 'long' : ''      // a long plan still has to fit one sheet
   $('#paper').replaceChildren(...[head, el('h2', {}, W.print.h), el('ol', {}, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2), el('li', {}, (plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none) + ' ' + W.keep.wait)),
     el('div', { cls: 'rows' }, plan.people.map((p, i) => row(i ? '' : W.print.people, p)), plan.other ? row(W.print.other, plan.other) : null),
     plan.ask ? el('p', { cls: 'q' }, W.print.ask + ' ', el('b', {}, plan.ask), ' ' + W.keep.after, el('small', {}, W.print.foot)) : null,
-    el('h3', {}, W.keep.promise), el('ul', {}, W.never.list.map(t => el('li', {}, t)))].filter(Boolean))      // a skipped question would print as "null"
+    el('h3', {}, W.keep.promise), el('ul', {}, W.never.list.map(t => el('li', {}, t))),
+    el('h3', {}, W.help.paidH), el('p', {}, W.print.paid), el('div', { cls: 'rows bank' }, row(W.print.bank, { n: W.print.card, t: '' })), el('p', {}, W.print.back)].filter(Boolean))      // a skipped question would print as "null"
 }
 addEventListener('beforeprint', paper)
 

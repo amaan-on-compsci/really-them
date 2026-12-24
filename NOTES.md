@@ -31,6 +31,11 @@ On a slow phone the picture gets softer, then stands still. The words and button
 | A secret word is allowed but comes second | FBI, UK Stop! Think Fraud and Starling Bank recommend one. We found no study showing it works. In a 2015 Google study 40% of English-speaking US users couldn't recall their secret answers |
 | Warnings carry over to other scams, at least for a while | Scheibe and others, 2014. Past fraud victims got a mock scam call two or four weeks after a warning. After a warning about a different scam, fewer accepted outright at four weeks (p = .005; two weeks only a trend, p = .064), though they hedged rather than refused. The same-scam warning beat no warning at two weeks but not at four. Comparing two weeks with four directly showed no significant difference for either (p = .383 and .138), so "wears off" is not firm. It tested warnings. Teaching one habit is our judgement, not their finding |
 | Practise it, and come back to it | Trial with over 4,000 US adults, 2022: training raised detection without lowering trust in real messages, but faded. The effect showed for email, not clearly for letters or SMS. No voice calls |
+| Paid by wire, app, cryptocurrency or cash in the post? Tell the company that moved the money too, and in Canada the local police | Canadian Anti-Fraud Centre, page for victims |
+| Someone coming to collect cash or a card? Don't open the door | Take Five, UK, courier fraud. "Ring the police" at that moment is our wording |
+| Gave a password? Change it everywhere it is used | National Cyber Security Centre, UK. "On a device the caller can't see" is our wording, for people who shared their screen |
+| Don't take the company's number from a search | FBI, PSA221221 (2022): search adverts bought by scammers |
+| An offer to get the money back for a fee is a scam too | Canadian Anti-Fraud Centre, same page |
 
 Asking about "last time we were together" is our own idea. It follows from the memory problem. Nobody has tested it, and a posted photo could give the answer away.
 

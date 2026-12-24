@@ -68,11 +68,11 @@ export default {
     then: 'Then', s: ['Ring the real person, or your bank. Find the number in your contacts or on your bank card. Don’t ring back from the call list, and don’t use a number this caller gave you.', 'No answer? Ring someone else you trust and tell them. Send nothing until you reach someone.'],
     land: 'On a landline, use a different phone. Some callers can hold the line open. Only have that one? Ring someone you know first. If you can’t reach them, wait 15 minutes.',
     jump: 'I already paid, or gave a code',
-    paidH: 'Already paid, or gave a code?', paid: ['Ring your bank now, on the number on the back of your card. Ask them to stop the payment and lock your account. On a landline, use a different phone.', 'Paid with gift cards? Ring the company named on the card now too, and keep the card and the receipt.', 'Then report it. It happens to careful people, and telling someone quickly helps.'],
+    paidH: 'Already paid, or gave a code?', paid: ['Ring your bank now, on the number on the back of your card. Ask them to stop the payment and lock your account. On a landline, use a different phone.', 'Is someone coming to collect cash or a card? Don’t open the door. Ring the police.', 'Paid with gift cards? Ring the company named on the card now too, and keep the card and the receipt.', 'Paid by wire, an app, cryptocurrency or cash in the post? Tell the company that moved the money too. Use the number in its app or on your receipt, not one from a search.', 'Gave a password or a code? Sign in to that account again and change the password, on a device the caller can’t see. Change it everywhere else you use it.', 'If someone offers to get your money back for a fee, that’s a scam too.', 'Then report it. It happens to careful people, and telling someone quickly helps.'],
     danger: 'If someone is in danger, ring your local emergency number.', where: 'Where are you?', call: 'Ring {name}', done: 'I’m all right now',
   },
   places: [
-    ['Canada', [['Canadian Anti-Fraud Centre', '1-888-495-8501', 'tel:+18884958501', 'Monday to Friday, 10 am to 4:45 pm Eastern. Closed on holidays.'], ['Report online', 'reportcyberandfraud.canada.ca', 'https://reportcyberandfraud.canada.ca/']]],
+    ['Canada', [['Your local police', '', '', 'They investigate. Look their number up yourself. Don’t use one from the caller.'], ['Canadian Anti-Fraud Centre', '1-888-495-8501', 'tel:+18884958501', 'Monday to Friday, 10 am to 4:45 pm Eastern. Closed on holidays.'], ['Report online', 'reportcyberandfraud.canada.ca', 'https://reportcyberandfraud.canada.ca/']]],
     ['United States', [['National Elder Fraud Hotline', '833-372-8311', 'tel:+18333728311', 'For fraud against anyone 60 or older. Free. Monday to Friday, 10 am to 6 pm Eastern. Closed on some holidays.'], ['Federal Trade Commission', 'ReportFraud.ftc.gov', 'https://reportfraud.ftc.gov/'], ['FBI, for crime online', 'ic3.gov', 'https://www.ic3.gov/']]],
     ['United Kingdom', [['Your bank, through one safe number', '159', 'tel:159', 'Works for most UK banks'], ['Report Fraud', '0300 123 2040', 'tel:+443001232040', 'England, Wales and Northern Ireland. Monday to Friday, 8 am to 8 pm. In Scotland, ring the police on 101 instead.'], ['Report online', 'reportfraud.police.uk', 'https://www.reportfraud.police.uk/']]],
     ['India', [['National cybercrime helpline', '1930', 'tel:1930', 'Ring as soon as you can'], ['Report online', 'cybercrime.gov.in', 'https://www.cybercrime.gov.in/']]],
@@ -83,6 +83,10 @@ export default {
     list: [
       ['Hang up and call the person on a number you already have. Fraud agencies recommend this. We found no study that measured how often it stops a scam.', 'Canadian Anti-Fraud Centre', 'https://antifraudcentre-centreantifraude.ca/scams-fraudes/emergency-urgence-eng.htm'],
       ['Let someone into your computer? Shut it down or restart it, which should cut them off.', 'California Attorney General', 'https://oag.ca.gov/consumers/general/tech-support-scams'],
+      ['Tell the bank or company that moved the money, and your local police. Never pay someone who offers to get it back.', 'Canadian Anti-Fraud Centre', 'https://antifraudcentre-centreantifraude.ca/scams-fraudes/victim-victime-eng.htm'],
+      ['Don’t open the door to a courier you’re not expecting. No bank or police force sends one for your cash or card.', 'Take Five, UK', 'https://www.takefive-stopfraud.org.uk/protect-yourself/courier-fraud/'],
+      ['Gave away a password? Change it everywhere you use it.', 'National Cyber Security Centre, UK', 'https://www.ncsc.gov.uk/collection/phishing-scams/what-to-do'],
+      ['The top search results can be adverts paid for by scammers.', 'FBI', 'https://www.ic3.gov/PSA/2022/PSA221221'],
       ['Can’t hang up? Ask something only the real person would know.', 'US Federal Trade Commission', 'https://consumer.ftc.gov/articles/scammers-use-fake-emergencies-steal-your-money'],
       ['Agree on a secret word with your family.', 'FBI', 'https://www.ic3.gov/PSA/2024/PSA241203'],
       ['Listeners took a copied voice for the real person about 80% of the time. These were strangers’ voices, not family.', 'Barrington, Cooper and Farid, 2025', 'https://arxiv.org/abs/2410.03791'],
@@ -92,6 +96,6 @@ export default {
     ],
     note: 'Nobody has tested this page itself yet. We think it will help. We can’t promise it will. Checked 24 December 2026.',
   },
-  print: { h: 'If a call wants money, a code or a secret', foot: 'Write only the question here. Keep the answer in your heads.', people: 'Ring them on', other: 'No answer? Ring', ask: 'Can’t hang up? Ask' },
+  print: { h: 'If a call wants money, a code or a secret', foot: 'Write only the question here. Keep the answer in your heads.', people: 'Ring them on', other: 'No answer? Ring', ask: 'Can’t hang up? Ask', paid: 'Ring the bank now, on this number. Ask them to stop the payment and lock the account. Then tell the police.', bank: 'Our bank', card: 'the number on the back of the card', back: 'If someone offers to get the money back for a fee, that’s a scam too.' },
   picture: { a: 'Hang up.', b: 'Ring back on the number', c: 'you already have.', d: 'Even if it sounds just like me.' },
 }

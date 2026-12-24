@@ -42,10 +42,13 @@ Asking about "last time we were together" is our own idea. It follows from the m
 
 ## Weak points
 - No real family has used it. Whether anyone rings back weeks later is unknown.
+- Tried in Chrome, Firefox and Playwright's WebKit on a computer. That isn't Safari on an iPhone, and no phone, screen reader or printer has been used yet.
 - Ringing back fails if the real phone is stolen or its number has been taken over. That's why there is a second person.
 - iPhones can clear the plan after seven days of Safari use without a visit. The page says so and pushes paper.
 - English only. All the words are in `src/words.js`, and the layout is written to flip for right-to-left.
 
 ## Working on it
 `npm install`, then `node build.mjs` makes `site/`, which is plain files. `node check.mjs` uses it like a person would, in your own Chrome.
+
+The host lets browsers keep each file for ten minutes. So that nobody gets a new page with old code, `index.html` carries its own styles and code, and the scenery's file is named after its contents. `site/app.js`, `site/style.css` and `site/scene.js` are from the release before the page became one file. They stay for people who still have that page open, and can go a release later. The same goes for older `scene.*.js` files.
 Fonts: Averia Serif Libre and Atkinson Hyperlegible Next, both SIL Open Font License. 3D: three.js, MIT. The lettering and the tidal flats are drawn in code.

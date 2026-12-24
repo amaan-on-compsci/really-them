@@ -37,7 +37,7 @@ Asking about "last time we were together" is our own idea. It follows from the m
 - Canada 1-888-495-8501 and hours: on the Centre's own page.
 - UK 0300 123 2040: GOV.UK. 159: Stop Scams UK. 101: Stop! Think Fraud.
 - India 1930 and the portal: Press Information Bureau, 21 July 2026.
-- US: the FTC gives a website, so we give no phone number.
+- US: 833-372-8311, the Justice Department's National Elder Fraud Hotline, free, for fraud against anyone 60 or older, Monday to Friday, 10 am to 6 pm Eastern: on its [own page](https://ovc.ojp.gov/program/stop-elder-fraud/providing-help-restoring-hope), read 24 December 2026. Under 60 there is no number: the FTC gives a website.
 - No emergency numbers. We couldn't open an official page for 911, so the page says "your local emergency number".
 
 ## Weak points

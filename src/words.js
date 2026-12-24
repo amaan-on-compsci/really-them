@@ -73,7 +73,7 @@ export default {
   },
   places: [
     ['Canada', [['Canadian Anti-Fraud Centre', '1-888-495-8501', 'tel:+18884958501', 'Monday to Friday, 10 am to 4:45 pm Eastern'], ['Report online', 'reportcyberandfraud.canada.ca', 'https://reportcyberandfraud.canada.ca/']]],
-    ['United States', [['Federal Trade Commission', 'ReportFraud.ftc.gov', 'https://reportfraud.ftc.gov/'], ['FBI, for crime online', 'ic3.gov', 'https://www.ic3.gov/']]],
+    ['United States', [['National Elder Fraud Hotline', '833-372-8311', 'tel:+18333728311', 'For fraud against anyone 60 or older. Free. Monday to Friday, 10 am to 6 pm Eastern'], ['Federal Trade Commission', 'ReportFraud.ftc.gov', 'https://reportfraud.ftc.gov/'], ['FBI, for crime online', 'ic3.gov', 'https://www.ic3.gov/']]],
     ['United Kingdom', [['Your bank, through one safe number', '159', 'tel:159', 'Works for most UK banks'], ['Report Fraud', '0300 123 2040', 'tel:+443001232040', 'In Scotland, ring the police on 101'], ['Report online', 'reportfraud.police.uk', 'https://www.reportfraud.police.uk/']]],
     ['India', [['National cybercrime helpline', '1930', 'tel:1930', 'Ring as soon as you can'], ['Report online', 'cybercrime.gov.in', 'https://www.cybercrime.gov.in/']]],
     ['Somewhere else', [['Your bank first, then your local police', '', '', 'Look their number up yourself. Don’t use one from the message.']]],

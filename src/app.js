@@ -1,0 +1,257 @@
+import W from './words.js'
+import { word, stroke, cross, query } from './lettering.js'
+
+const $ = s => document.querySelector(s), body = document.body, main = $('#main')
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+const fill = (s, name) => s.replace('{name}', name)
+
+// ---------- the plan. It lives in this browser and nowhere else. ----------
+const KEY = 'really-them'
+let canSave = true
+let plan = { people: [], other: null, ask: '', agreed: [], done: false }
+try { plan = Object.assign(plan, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch { canSave = false }
+function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); canSave = true } catch { canSave = false } }
+const ascii = n => (n || '').replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, d => (d.charCodeAt(0) - (d < '\u06f0' ? 0x660 : d < '\u0966' ? 0x6f0 : 0x966)))
+const tel = n => { const t = ascii(n).trim(), d = t.replace(/\D/g, ''); return /^\+?[\d\s().\/-]+$/.test(t) && d.length > 2 && d.length < 16 ? (t[0] === '+' ? '+' : '') + d : '' }
+
+// ---------- small builders ----------
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag)
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue
+    if (k === 'on') e.addEventListener('click', v); else if (k in e && k !== 'list' && typeof v !== 'string') e[k] = v; else e.setAttribute(k === 'cls' ? 'class' : k, v === true ? '' : v)
+  }
+  e.append(...kids.flat().filter(k => k != null && k !== false)); return e
+}
+const svg = (html, cls, box) => { const t = document.createElement('template'); t.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${box}" class="${cls}" fill="none" aria-hidden="true">${html}</svg>`; return t.content.firstChild }
+const ps = list => list.map(t => el('p', {}, t))
+const h1 = t => el('h1', { tabindex: '-1' }, t)
+const lamp = (t, on, more = {}) => el('button', { cls: 'lamp', type: 'button', on, ...more }, el('span', {}, t))
+const wire = (t, on, more = {}) => el('button', { cls: 'wire', type: 'button', on, ...more }, t)
+const HANDSET = '<path d="M5 15.5C5 9 11 5 20 5s15 4 15 10.500c0 1.600-1 2.700-2.600 2.700h-4.300c-1.500 0-2.500-1-2.600-2.500l-.2-2.300c-3.400-1-7.200-1-10.600 0l-.2 2.300c-.1 1.500-1.100 2.500-2.600 2.500H7.600C6 18.200 5 17.100 5 15.500Z" fill="currentColor"/>'
+const down = () => svg(HANDSET, 'handset', '0 0 40 22')
+
+// ---------- sound, only if asked for ----------
+let ac = null, ringer = null
+function tone(f, at, len, vol, type = 'sine') {
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f
+  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.setValueAtTime(vol, at + len * .6); g.gain.exponentialRampToValueAtTime(.0001, at + len)
+  o.connect(g).connect(ac.destination); o.start(at); o.stop(at + len + .05); return o
+}
+const sound = {
+  on: false,
+  ring() { if (!this.on) return; const once = () => { const t = ac.currentTime + .03; for (const k of [0, .55]) { tone(660, t + k, .42, .035); tone(554, t + k, .42, .03); tone(1320, t + k, .3, .006) } }; once(); ringer = setInterval(once, 2600) },
+  hush() { clearInterval(ringer); ringer = null },
+  click() { if (this.on) { tone(170, ac.currentTime, .07, .12, 'triangle'); tone(90, ac.currentTime + .02, .09, .1) } },
+  arrive() { if (this.on) [392, 523.25, 659.25].forEach((f, i) => tone(f, ac.currentTime + .08 + i * .13, 1.5, .03)) },
+}
+
+// ---------- the valley ----------
+let valley = null
+const calls = []                                    // what the words asked for before the valley was ready
+const V = (name, ...a) => { if (valley) return valley[name](...a); calls.push([name, a]) }
+async function loadValley() {
+  try {
+    const { createScene } = await import(new URL('scene.js', document.baseURI).href)
+    valley = await createScene($('#valley'), { still })
+    valley.labels(placeNames)
+    calls.splice(0).forEach(([n, a]) => { if (n !== 'ringBack') valley[n](...a) })
+    requestAnimationFrame(() => requestAnimationFrame(() => $('#valley').classList.add('up')))
+  } catch { body.classList.add('plain') }
+}
+let namesOn = false
+const tags = Array.from({ length: 6 }, () => $('#names').appendChild(el('span')))
+function placeNames(at) {
+  const all = everyone(), top = main.firstElementChild ? main.firstElementChild.getBoundingClientRect().top : innerHeight
+  const wide = innerWidth / innerHeight > 1.05
+  tags.forEach((t, i) => {
+    const p = all[i], a = at[i], show = namesOn && p && a.x > 8 && a.x < innerWidth - 8 && a.y > 50 && (wide || a.y < top - 6)
+    t.classList.toggle('on', !!show); if (!show) return
+    if (t.textContent !== p.n) t.textContent = p.n
+    const w = t.offsetWidth / 2; t.style.transform = `translate(${Math.min(innerWidth - w - 8, Math.max(w + 8, a.x)).toFixed(1)}px,${a.y.toFixed(1)}px) translate(-50%,-100%)`
+  })
+}
+const everyone = () => [...plan.people, ...(plan.other && plan.other.n ? [plan.other] : [])].slice(0, 6)
+
+function hour(h) { body.dataset.hour = h; const c = { dusk: '#2c2b45', night: '#0d101c', unknown: '#0b0d17', warm: '#252844', dawn: '#6f93a3' }[h]; $('meta[name=theme-color]').content = c }
+function look(view, time, names = false, sec) { hour(time); namesOn = names; V('go', view, time, sec) }
+
+// ---------- moving between moments ----------
+// Every step is a step in the browser's own history, so the phone's Back button works like ours.
+let here = '', depth = 0
+const drafts = {}
+history.scrollRestoration = 'manual'
+function show(name, { how = 'push', focus = true, top = 0 } = {}) {
+  if (how === 'push' && here && here !== name) { history.replaceState({ ...history.state, top: scrollY }, ''); history.pushState({ at: name, depth: ++depth }, '') }
+  else if (how !== 'pop') history.replaceState({ at: name, depth }, '')
+  here = name; sound.hush(); if (name !== 'ring') V('ringing', false)
+  const s = el('section', { cls: 'moment', id: 'm-' + name })
+  s.append(...[SCREENS[name]()].flat(3).filter(Boolean)); main.replaceChildren(s); main.className = 'at-' + name
+  $('#back').hidden = !depth || name === 'keep' || name === 'travel'
+  $('#now').hidden = name === 'open' || name === 'help' || ['ring', 'voice', 'quiet', 'travel'].includes(name)
+  $('#tag').hidden = !['ring', 'voice', 'quiet', 'travel'].includes(name)
+  if (focus) { const h = s.querySelector('h1'); if (h) h.focus({ preventScroll: true }) }
+  scrollTo(0, top)
+}
+addEventListener('popstate', e => { const s = e.state || {}; depth = s.depth || 0; const to = SCREENS[s.at] ? s.at : 'open'; show(to === 'travel' ? 'quiet' : to, { how: 'pop', top: s.top || 0 }) })
+$('#back').append(svg('<path d="M14 4 6 12l8 8" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'chev', '0 0 20 24'), W.back); $('#now').textContent = W.now; $('#tag').textContent = W.tag
+$('#back').onclick = () => history.back()
+$('#now').onclick = () => show('help')
+
+function title() {
+  const a = word('really', 70, 260), b = word('them', 170, 556), box = '0 20 700 562'
+  const bird = '<g class="bird"><path class="body" d="M0 0c-3-13 5-25 18-27 3-6 12-8 17-3l9 3-8 4c1 13-8 23-20 24L-8 12-4 2Z"/><path class="wing" d="M8-14c7-3 14-2 18 3-4 7-13 9-22 7Z"/><circle cx="29" cy="-25" r="1.700" class="eye"/><path d="M13 1v8M19 0v8" class="leg"/></g>'
+  const t = svg(`<path class="line" pathLength="1" d="${a.d}"/><path class="line two" pathLength="1" d="${b.d}"/><path class="line three" pathLength="1" d="${stroke(cross, 170, 556)}"/><path class="line three" pathLength="1" d="${stroke(query, b.end + 24, 546)}"/><circle class="dot" cx="${b.end + 52}" cy="527" r="9"/><g class="perch" transform="translate(650 243)">${bird}</g><g class="perch small" transform="translate(74 555) scale(-.78 .78)">${bird}</g>`, 'title', box)
+  t.querySelectorAll('.perch').forEach(p => p.addEventListener('click', () => { p.classList.add('gone'); setTimeout(() => p.classList.remove('gone'), 9000) }))
+  return el('h1', { tabindex: '-1', cls: 'sign', 'aria-label': W.title }, t)
+}
+
+// a name and a number, with the phone's own contact list where the browser has one
+function personForm(words, done, { value = {}, label } = {}) {
+  const name = el('input', { id: 'n', type: 'text', autocomplete: 'off', autocapitalize: 'words', maxlength: '40', enterkeyhint: 'next', value: value.n || '' })
+  const num = el('input', { id: 't', type: 'tel', autocomplete: 'off', maxlength: '24', enterkeyhint: 'done', value: value.t || '', 'aria-describedby': 'hint' })
+  const me = here, d = drafts[me] || value, bad = el('p', { cls: 'hint warn', role: 'alert', id: 'bad' })
+  name.value = d.n || ''; num.value = d.t || ''
+  const submit = () => {
+    const n = name.value.trim(), t = num.value.trim(); if (!n) { name.focus(); return false }
+    if (t && !tel(t)) { bad.textContent = W.who.bad; num.setAttribute('aria-invalid', 'true'); num.focus(); return false }
+    delete drafts[me]; done({ n, t }); return true
+  }
+  const f = el('form', { novalidate: true }, el('label', { for: 'n' }, words.name), name, el('label', { for: 't' }, words.number), num, bad, el('p', { cls: 'hint', id: 'hint' }, W.who.hint),
+    'contacts' in navigator && 'ContactsManager' in window ? wire(W.who.pick, async () => { try { const [c] = await navigator.contacts.select(['name', 'tel']); if (c) { name.value = (c.name?.[0] || '').slice(0, 40); num.value = c.tel?.[0] || '' } } catch { /* they closed it */ } }) : null,
+    label ? el('button', { cls: 'wire strong', type: 'submit' }, label) : null)
+  f.addEventListener('input', () => { drafts[me] = { n: name.value, t: num.value }; bad.textContent = ''; num.removeAttribute('aria-invalid') })
+  f.addEventListener('submit', e => { e.preventDefault(); submit() })
+  return { f, submit, name }
+}
+const callLink = p => { const n = tel(p.t), words = el('span', {}, el('b', {}, fill(W.keep.call, p.n)), el('small', {}, n ? p.t : W.keep.byHand)); return n ? el('a', { cls: 'dial', href: 'tel:' + n }, down(), words) : el('div', { cls: 'dial hand' }, down(), words) }
+const drawer = (q, list) => el('details', {}, el('summary', {}, q), ...ps(list))
+
+const SCREENS = {
+  open() {
+    look('open', 'dusk'); V('people', 0)
+    return [title(), el('div', { cls: 'words' }, ps(W.open.p), lamp(W.open.go, () => show('ready')), wire(W.open.now, () => show('help')), el('p', { cls: 'small' }, W.open.small))]
+  },
+  ready() {
+    look('home', 'dusk')
+    const box = el('input', { type: 'checkbox', id: 'snd' }); box.checked = sound.on
+    box.onchange = () => { sound.on = box.checked; if (box.checked) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); sound.arrive() } }
+    return [h1(W.ready.h), ps(W.ready.p), el('label', { cls: 'tick', for: 'snd' }, box, el('span', {}, W.ready.sound)), lamp(W.ready.go, () => show('ring')), wire(W.ready.skip, () => show('who'))]
+  },
+  ring() { look('close', 'night', false, 2.2); V('ringing', true); sound.ring(); return [h1(W.ring.h), ps(W.ring.p), lamp(W.ring.go, () => { sound.click(); show('voice') })] },
+  voice() {
+    look('close', 'night'); V('ringing', true)
+    const more = el('p', { cls: 'answer', role: 'status' })
+    const but = wire(W.voice.but, () => { more.textContent = W.voice.answer; but.remove() })
+    return [h1(W.voice.h), ps(W.voice.p), el('button', { cls: 'lamp down', type: 'button', on: () => { sound.click(); show('quiet') } }, down(), el('span', {}, W.voice.go)), but, more]
+  },
+  quiet() { look('unknown', 'unknown', false, 3.4); return [h1(W.quiet.h), ps(W.quiet.p), lamp(W.quiet.go, () => show('travel')), el('p', { cls: 'small' }, W.quiet.note)] },
+  travel() {
+    hour('warm'); namesOn = false; const me = here
+    const go = () => { if (here === me) { sound.arrive(); show('home', { how: 'replace' }) } }
+    if (valley) valley.ringBack(0).then(() => setTimeout(go, still ? 900 : 500)); else setTimeout(go, 1800)
+    return [h1(W.travel.h)]
+  },
+  home() { look('them', 'warm'); return [h1(W.home.h), ps(W.home.p), lamp(W.home.go, () => show('who'))] },
+
+  who() {
+    look('family', 'dusk', true); V('people', everyone().length)
+    const list = el('ul', { cls: 'people' }), slot = el('div'), warn = el('p', { cls: 'hint warn', role: 'status' })
+    const next = lamp(W.who.go, () => { if (form && form.name.value.trim() && !form.submit()) return; if (!plan.people.length) { warn.textContent = W.who.need; if (form) form.name.focus(); return } show('other') })
+    let form = null
+    const draw = focus => {
+      list.replaceChildren(...plan.people.map((p, i) => el('li', {}, el('span', {}, el('b', {}, p.n), p.t ? el('small', {}, p.t) : null), el('button', { type: 'button', cls: 'quiet', 'aria-label': fill(W.who.remove, p.n), on: () => { plan.people.splice(i, 1); save(); V('people', everyone().length); draw() } }, svg('<path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', 'x', '0 0 24 24')))))
+      list.hidden = !plan.people.length
+      if (plan.people.length >= 5) { slot.replaceChildren(el('p', { cls: 'hint' }, W.who.full)); form = null; return }
+      if (plan.people.length && !focus) { form = null; slot.replaceChildren(wire(W.who.another, () => draw(true), { cls: 'wire strong' })); return }
+      form = personForm(W.who, p => { plan.people.push(p); save(); warn.textContent = ''; if (valley) valley.light(plan.people.length - 1); V('people', plan.people.length - 1); sound.arrive(); draw() }, { label: W.who.add })
+      slot.replaceChildren(form.f); if (focus) form.name.focus({ preventScroll: true })
+    }
+    draw(); return [h1(W.who.h), ps(W.who.p), list, slot, warn, next]
+  },
+  other() {
+    look('family', 'dusk', true)
+    const go = () => { V('people', everyone().length); show('ask') }
+    const form = personForm(W.other, p => { plan.other = p; save(); go() }, { value: plan.other || {} })
+    return [h1(W.other.h), ps(W.other.p), form.f, lamp(W.other.go, () => form.submit()), wire(W.other.skip, () => { plan.other = null; save(); go() })]
+  },
+  ask() {
+    look('family', 'warm', true)
+    const own = el('textarea', { id: 'q', rows: '2', maxlength: '120' }), pick = el('div', { cls: 'choices', role: 'group', 'aria-label': W.ask.h })
+    const mark = () => pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === plan.ask)))
+    W.ask.choices.forEach(c => pick.append(el('button', { type: 'button', 'aria-pressed': 'false', on: () => { plan.ask = plan.ask === c ? '' : c; own.value = ''; save(); mark() } }, c)))
+    if (plan.ask && !W.ask.choices.includes(plan.ask)) own.value = plan.ask
+    own.oninput = () => { plan.ask = own.value.trim(); save(); mark() }; mark()
+    return [h1(W.ask.h), ps(W.ask.p), pick, el('label', { for: 'q' }, W.ask.own), own, el('p', { cls: 'hint' }, W.ask.warn), drawer(W.ask.more, W.ask.moreText), lamp(W.ask.go, () => show('never')), wire(W.ask.skip, () => { plan.ask = ''; save(); show('never') })]
+  },
+  never() {
+    look('family', 'night', true)
+    const next = lamp(W.never.go, () => { if (plan.agreed.filter(Boolean).length === 4) show('tryit') })
+    const label = next.firstChild, set = () => { const all = [0, 1, 2, 3].every(i => plan.agreed[i]); next.setAttribute('aria-disabled', String(!all)); label.textContent = all ? W.never.go : W.never.left }
+    const list = el('ul', { cls: 'vows' }, W.never.list.map((t, i) => { const b = el('button', { type: 'button', 'aria-pressed': String(!!plan.agreed[i]), on: () => { plan.agreed[i] = !plan.agreed[i]; b.setAttribute('aria-pressed', String(plan.agreed[i])); save(); sound.click(); set() } }, el('i', { cls: 'pane' }), el('span', {}, t)); return el('li', {}, b) }))
+    set(); return [h1(W.never.h), ps(W.never.p), list, next]
+  },
+  tryit() {
+    if (!plan.people.length) return SCREENS.who()
+    look('family', 'warm', true)
+    const p = plan.people.find(x => tel(x.t)) || plan.people[0] || { n: '…' }, end = () => { plan.done = true; save(); show('keep') }
+    return [h1(W.tryit.h), el('p', {}, fill(W.tryit.p[0], p.n)), el('p', {}, W.tryit.p[1]), callLink(p), lamp(W.tryit.go, end), wire(W.tryit.skip, end)]
+  },
+  keep() {
+    look('keep', 'dawn', true, 4.5); V('people', everyone().length)
+    const sure = el('div', { cls: 'sure', hidden: true }, el('p', {}, W.keep.sure), wire(W.keep.yes, () => { try { localStorage.removeItem(KEY) } catch { /* nothing was kept */ } plan = { people: [], other: null, ask: '', agreed: [], done: false }; for (const k in drafts) delete drafts[k]; show('open', { how: 'replace' }) }), wire(W.keep.no, () => { sure.hidden = true }))
+    const dial = everyone()
+    return [h1(W.keep.h), el('p', { cls: 'lead' }, W.keep.lead),
+      el('ol', { cls: 'steps' }, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2, dial.length ? el('div', { cls: 'dials' }, dial.map(p => callLink(p))) : null), el('li', {}, plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none), plan.ask ? el('li', {}, W.keep.s4, el('q', {}, plan.ask)) : null),
+      el('h2', {}, W.keep.promise), el('ul', { cls: 'promised' }, W.never.list.map(t => el('li', {}, t))),
+      el('p', { cls: 'note' }, canSave ? W.keep.note : W.keep.unsaved), lamp(W.keep.print, () => { paper(); window.print() }), wire(W.keep.picture, picture), el('p', { cls: 'hint' }, W.keep.pictureNote),
+      el('div', { cls: 'last' }, el('p', { cls: 'small' }, W.keep.where), wire(W.keep.change, () => show('who')), wire(W.keep.erase, () => { sure.hidden = false; sure.scrollIntoView({ block: 'center' }) }), sure, wire(W.keep.sources, () => show('sources')))]
+  },
+  help() {
+    look('home', 'dusk'); const known = everyone(), out = el('div', { cls: 'report', role: 'status' }), pick = el('div', { cls: 'choices short', role: 'group', 'aria-label': W.help.where })
+    W.places.forEach(([n, rows]) => pick.append(el('button', { type: 'button', 'aria-pressed': 'false', on: e => {
+      pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)))
+      out.replaceChildren(...rows.map(([who, num, href, note]) => el('p', {}, who, num ? el('a', { href, rel: 'noreferrer noopener', target: href.startsWith('tel') ? null : '_blank' }, num) : null, note ? el('small', {}, note) : null)))
+    } }, n)))
+    const paid = el('h2', { tabindex: '-1' }, W.help.paidH)
+    return [h1(W.help.h), ps(W.help.p), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24')), el('ol', { cls: 'steps' }, el('li', {}, W.help.s[0]), el('li', {}, W.help.s[1], known.length ? el('div', { cls: 'dials' }, known.map(p => callLink(p))) : null), el('li', {}, W.help.s[2])), el('p', { cls: 'hint' }, W.help.land),
+      paid, ps(W.help.paid), el('p', { cls: 'label' }, W.help.where), pick, out, el('p', { cls: 'note' }, W.help.danger), lamp(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
+  },
+  sources() {
+    look('keep', 'dawn')
+    return [h1(W.sources.h), el('ul', { cls: 'sources' }, W.sources.list.map(([t, who, href]) => el('li', {}, t, el('a', { href, target: '_blank', rel: 'noreferrer noopener' }, who)))), el('p', { cls: 'note' }, W.sources.note), lamp(W.back, () => depth ? history.back() : show('keep'))]
+  },
+}
+
+// ---------- on paper ----------
+function paper() {
+  const a = word('really', 90, 260, 900, 110), x = a.end + 220, b = word('them', x, 260, 110, 1200), row = (t, p) => el('div', { cls: 'row' }, el('span', {}, t), el('b', {}, p.n), el('em', { cls: p.t ? '' : 'blank' }, p.t || ''))
+  const head = svg(`<path d="${a.d}"/><path d="${b.d}"/><path d="${stroke(cross, x, 260)}"/><path d="${stroke(query, b.end + 30, 250)}"/><circle cx="${b.end + 58}" cy="232" r="7" fill="#111"/>`, 'sign', '0 10 1500 380')
+  $('#paper').replaceChildren(head, el('h2', {}, W.print.h), el('ol', {}, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2), el('li', {}, plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none)),
+    el('div', { cls: 'rows' }, plan.people.map((p, i) => row(i ? '' : W.print.people, p)), plan.other ? row(W.print.other, plan.other) : null),
+    plan.ask ? el('p', { cls: 'q' }, W.print.ask + ' ', el('b', {}, plan.ask), el('small', {}, W.print.foot)) : null,
+    el('h3', {}, W.keep.promise), el('ul', {}, W.never.list.map(t => el('li', {}, t))))
+}
+addEventListener('beforeprint', paper)
+
+// ---------- a picture anyone can send: only the habit, nothing from the plan ----------
+async function picture() {
+  const c = el('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d')
+  await document.fonts.load('400 90px "Averia Serif Libre"')
+  x.fillStyle = '#26301f'; x.fillRect(0, 0, 1080, 1350)
+  if (valley) { const s = valley.picture(), r = Math.min(s.width / 1080, s.height / 1350); const w = 1080 * r, h = 1350 * r; x.drawImage(s, innerWidth > innerHeight ? s.width - w : (s.width - w) / 2, 0, w, h, 0, 0, 1080, 1350) }
+  const g = x.createLinearGradient(0, 560, 0, 960); g.addColorStop(0, 'rgba(32,40,28,0)'); g.addColorStop(1, 'rgba(32,40,28,1)'); x.fillStyle = g; x.fillRect(0, 560, 1080, 790)
+  x.fillStyle = '#fbeed6'; x.font = '700 104px "Averia Serif Libre"'; x.fillText(W.picture.a, 80, 985); x.font = '400 80px "Averia Serif Libre"'; x.fillText(W.picture.b, 80, 1090); x.fillText(W.picture.c, 80, 1184); x.fillStyle = '#ffc885'; x.font = '400 46px "Averia Serif Libre"'; x.fillText(W.picture.d, 80, 1278)
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .9)), file = new File([blob], 'hang-up-ring-back.jpg', { type: 'image/jpeg' })
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ files: [file] }) } catch { /* they changed their mind */ } return }
+  const a = el('a', { href: URL.createObjectURL(blob), download: file.name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000)
+}
+
+{
+  const s = history.state || {}; depth = s.depth || 0                  // a reload stays on the same step
+  show(s.at === 'travel' ? 'quiet' : SCREENS[s.at] ? s.at : plan.done ? 'keep' : 'open', { how: 'replace', focus: false })
+}
+const awake = () => body.classList.add('awake')
+setTimeout(awake, 1600)
+requestAnimationFrame(() => setTimeout(() => loadValley().then(awake), 60))
+if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('offline.js').catch(() => {})

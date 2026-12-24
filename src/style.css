@@ -1,0 +1,149 @@
+@font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap }
+@font-face { font-family: "Averia Serif Libre"; src: url(fonts/averia-serif-libre-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url(fonts/atkinson-hyperlegible-next-latin-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0000-002F, U+003A-00FF, U+0131, U+0152-0153, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122 }
+@font-face { font-family: "Atkinson Hyperlegible Next"; src: url(fonts/atkinson-hyperlegible-next-latin-ext-wght-normal.woff2) format("woff2"); font-weight: 200 800; font-display: swap; unicode-range: U+0100-02BA, U+1E00-1E9F }
+@property --earth { syntax: "<color>"; inherits: true; initial-value: #22170f }
+
+:root { --cream: #fbeed6; --soft: #e6d3b8; --amber: #ffb65c; --ink: #2a1a10; color-scheme: dark }
+* { box-sizing: border-box; margin: 0 }
+[hidden] { display: none !important }
+html { background: #22170f; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
+body { --earth: #26190f; transition: --earth 2.4s; min-height: 100svh; color: var(--cream); font: 400 1.1875rem/1.5 "Atkinson Hyperlegible Next", "Averia Serif Libre", system-ui, sans-serif; background: linear-gradient(#2c2b45, #7c5068 24%, #c98262 42%, var(--earth) 62%) fixed; overflow-x: hidden }
+body[data-hour=night] { --earth: #0d0f14 }
+body[data-hour=unknown] { --earth: #0c0d15 }
+body[data-hour=warm] { --earth: #24150e }
+body[data-hour=dawn] { --earth: #20281a }
+
+#valley { position: fixed; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.4s; touch-action: pan-y }
+#valley.up { opacity: 1 }
+#names { position: fixed; inset: 0; overflow: hidden; pointer-events: none }
+#names span { position: absolute; left: 0; top: 0; font: 700 1.0625rem/1.1 "Averia Serif Libre", serif; color: #fff3dc; background: #1a121cb8; padding: .28em .5em .34em; border-radius: 2px; opacity: 0; transition: opacity .8s; white-space: nowrap; max-width: min(12rem, 38vw); overflow: hidden; text-overflow: ellipsis }
+#names span.on { opacity: 1 }
+
+#bar { position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 0; display: flex; align-items: center; gap: .5rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem; pointer-events: none }
+#bar > * { pointer-events: auto }
+#now { margin-inline-start: auto }
+#tag { margin-inline: auto; font: 400 min(1.0625rem, 22px)/1 "Averia Serif Libre", serif; color: var(--cream); padding: .55rem .9rem .6rem; background: #1a121ccc; border-radius: 3px }
+button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; -webkit-tap-highlight-color: transparent }
+.quiet { min-height: 48px; min-width: 48px; padding: .4rem .7rem; display: inline-flex; align-items: center; gap: .35rem; font-size: min(1.0625rem, 22px); color: var(--cream); background: #1a121cb3; border-radius: 3px }
+.chev { width: 15px } [dir=rtl] .chev { transform: scaleX(-1) }
+:focus-visible { outline: 3px solid #ffe0a3; outline-offset: 4px; border-radius: 3px }
+h1:focus, h2:focus, main:focus { outline: none }
+
+main { position: relative; z-index: 2; min-height: 100svh; display: flex; flex-direction: column; justify-content: flex-end; padding-block-start: 43svh; pointer-events: none }
+.moment { position: relative; padding: 1.25rem max(1.375rem, env(safe-area-inset-left)) calc(1.75rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .8rem; width: 100%; pointer-events: none }
+.moment::before { content: ""; position: absolute; z-index: -1; inset: -7.5rem 0 0; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--earth) 55%, transparent) 4.5rem, color-mix(in srgb, var(--earth) 93%, transparent) 8.6rem, var(--earth) 13rem) }
+.moment > * { pointer-events: auto; animation: come .7s cubic-bezier(.2, .7, .2, 1) both }
+.moment > :nth-child(2) { animation-delay: .07s } .moment > :nth-child(3) { animation-delay: .14s } .moment > :nth-child(n+4) { animation-delay: .2s }
+@keyframes come { from { opacity: 0; transform: translateY(14px) } }
+
+h1 { font: 700 clamp(1.8rem, 7.6vw, 2.45rem)/1.12 "Averia Serif Libre", Georgia, serif; letter-spacing: -.012em; text-wrap: balance; overflow-wrap: anywhere; margin-block-end: .1rem }
+h2 { font: 700 1.5rem/1.2 "Averia Serif Libre", Georgia, serif; margin-block: 1.4rem 0; text-wrap: balance }
+p { text-wrap: pretty; overflow-wrap: break-word; max-width: 34em }
+.small, .hint, small { font-size: 1rem; line-height: 1.42; color: var(--soft) }
+.hint { margin-block-start: -.1rem }
+.warn:empty, .answer:empty { display: none } .warn { color: #ffc99a }
+.note { border-inline-start: 3px solid var(--amber); padding-inline-start: .9rem; margin-block-start: .8rem }
+a { color: #ffd294; text-underline-offset: .2em; text-decoration-thickness: 1px }
+
+/* the main button is a lit window */
+.lamp { position: relative; min-height: 64px; width: 100%; padding: .8rem 1.2rem; margin-block-start: .5rem; display: flex; align-items: center; justify-content: center; gap: .8rem; color: var(--ink); font: 700 1.4rem/1.15 "Averia Serif Libre", Georgia, serif; border: 5px solid #4b3329; border-radius: 3px; background: radial-gradient(120% 150% at 50% 30%, #ffd08a, #ffb65c 48%, #e98f3c); box-shadow: 0 0 0 1px #00000040, 0 6px 34px #ff9d4540, inset 0 0 0 1px #ffe3b0; transition: box-shadow .35s, transform .18s, filter .35s }
+.lamp:hover { box-shadow: 0 0 0 1px #00000040, 0 6px 52px #ff9d4580, inset 0 0 0 1px #ffe3b0 }
+.lamp:active { transform: translateY(2px); filter: brightness(.94) }
+.lamp[aria-disabled=true] { background: #3a2f30; color: #d9c7b0; box-shadow: none; cursor: default }
+.lamp.down { color: #fff1de; background: radial-gradient(120% 150% at 50% 20%, #b8492f, #982f20 60%, #7c2318); border-color: #3a1a14; box-shadow: 0 6px 34px #c0452c4d, inset 0 0 0 1px #e07a5c66; min-height: 84px; font-size: 1.75rem }
+.handset { width: 1.7em; flex: none }
+/* the quieter one hangs from a slack wire */
+.wire { align-self: flex-start; min-height: 48px; padding: .5rem .1rem .7rem; text-align: start; font-size: 1.125rem; color: var(--cream); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 8' preserveAspectRatio='none'%3E%3Cpath d='M0 1.500Q100 10 200 1.500' fill='none' stroke='%23ffb65c' stroke-width='1.600' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E") bottom .15rem left 0 / 100% 8px no-repeat }
+.wire.strong { font-weight: 600; margin-block-start: .3rem }
+
+/* opening */
+.at-open { padding: 0; justify-content: space-between }
+.at-open .moment { min-height: 100svh; justify-content: space-between; padding-block-start: calc(1rem + env(safe-area-inset-top)) }
+.at-open .moment::before { display: none }
+.at-open .words::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; inset-block: -4.2rem 0; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--earth) 86%, transparent) 4.6rem, var(--earth) 8.5rem) }
+.at-open .words { position: relative; margin: 0 -1.375rem calc(-1.75rem - env(safe-area-inset-bottom)); padding: 0 1.375rem calc(1.75rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .75rem }
+.sign { margin: 0 -1.375rem; animation: none !important }
+.title { display: block; width: 100%; max-height: 40svh; overflow: visible }
+.title .line { stroke: #ffe7c2; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 9px #ffb65c73) drop-shadow(0 3px 2px #20122066); stroke-dasharray: 1; animation: string 2.6s .25s cubic-bezier(.5, .1, .3, 1) both }
+body:not(.awake) .title * { animation-play-state: paused }
+.title .two { animation-delay: .75s } .title .three { animation-name: string, reveal; animation-duration: .6s, .01s; animation-delay: 1.9s }
+.dot { fill: #ffe7c2; animation: come .35s 2.25s both }
+@keyframes reveal { from { opacity: 0 } to { opacity: 1 } }
+@keyframes string { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
+.perch { cursor: pointer; pointer-events: all } .perch .body { fill: #2b1c26 } .wing { fill: #4a3140; transform-origin: 8px -12px } .eye { fill: #ffe7c2 } .leg { stroke: #2b1c26; stroke-width: 2 }
+.bird { animation: hop 7s infinite; transform-box: fill-box; transform-origin: 50% 100% } .small .bird { animation-delay: -3.4s }
+@keyframes hop { 0%, 86%, 100% { transform: none } 89% { transform: rotate(-9deg) } 93% { transform: rotate(6deg) } }
+.gone .bird { animation: fly 1.7s cubic-bezier(.4, 0, .8, .5) forwards } .gone .wing { animation: flap .16s infinite alternate }
+@keyframes fly { to { transform: translate(260px, -420px) scale(.5) rotate(-14deg) } } @keyframes flap { to { transform: scaleY(-1.500) } }
+
+/* writing things down */
+form { display: flex; flex-direction: column; gap: .4rem }
+label, .label { font-weight: 600; font-size: 1.0625rem; margin-block-start: .4rem }
+input[type=text], input[type=tel], textarea { width: 100%; min-height: 56px; padding: .6rem .8rem; font: 400 1.375rem/1.35 "Averia Serif Libre", Georgia, serif; color: var(--cream); background: #ffe9c914; border: 0; border-bottom: 2px solid #ffb65c; border-radius: 3px 3px 0 0; resize: none }
+input:focus, textarea:focus { background: #ffe9c926; outline: 3px solid #ffe0a3; outline-offset: 1px }
+.tick { display: flex; align-items: center; gap: .8rem; min-height: 48px; font-weight: 400; cursor: pointer }
+.tick input { appearance: none; width: 30px; height: 30px; flex: none; border: 3px solid #4b3329; background: #ffe9c91f; border-radius: 2px; box-shadow: 0 0 0 1px #d6b48a; transition: .3s } .tick input:checked { background: linear-gradient(#4b3329, #4b3329) 50%/3px 100% no-repeat, linear-gradient(#4b3329, #4b3329) 50%/100% 3px no-repeat, var(--amber); box-shadow: 0 0 0 1px #d6b48a, 0 0 18px #ffb65c80 }
+.people, .vows, .sources, .promised, .steps { list-style: none; padding: 0 }
+.people li { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .3rem 0; border-block-end: 1px solid #ffe9c92e } .people b { font: 700 1.3rem/1.3 "Averia Serif Libre", serif; display: block } .people .quiet { background: none; justify-content: center } .x { width: 22px }
+.choices { display: flex; flex-direction: column; gap: .5rem }
+.choices button { min-height: 56px; text-align: start; padding: .65rem .9rem; border-radius: 3px; background: #ffe9c914; box-shadow: inset 0 0 0 1px #ffe9c93d; line-height: 1.35; transition: background .25s }
+.choices button[aria-pressed=true] { background: #ffb65c; color: var(--ink); font-weight: 600 }
+.short { display: grid; grid-template-columns: 1fr 1fr } 
+.vows { display: grid; gap: .5rem }
+.vows button { width: 100%; min-height: 72px; display: flex; align-items: center; gap: 1rem; text-align: start; line-height: 1.35; padding: .5rem 0 }
+.pane { flex: none; width: 44px; height: 52px; border: 4px solid #54392d; border-radius: 2px; box-shadow: 0 0 0 1px #00000050; background: linear-gradient(#54392d, #54392d) 50%/3px 100% no-repeat, linear-gradient(#54392d, #54392d) 50%/100% 3px no-repeat, #211f2b; transition: background-color .5s, box-shadow .5s }
+[aria-pressed=true] .pane { background-color: #ffb65c; box-shadow: 0 0 26px #ff9d4599 }
+details { margin-block: .3rem } details p { margin-block-start: .6rem } summary { min-height: 48px; display: flex; align-items: center; cursor: pointer; font-weight: 600 } summary::before { content: "+"; font: 400 1.6rem/1 "Averia Serif Libre", serif; color: var(--amber); width: 1.6rem } [open] > summary::before { content: "–" }
+
+/* the plan */
+.at-keep, .at-help, .at-sources { padding-block-start: 40svh }
+.lead { font: 400 1.3rem/1.35 "Averia Serif Libre", serif; color: #ffd294 }
+.steps { counter-reset: s; display: grid; gap: .9rem; margin-block-start: .3rem }
+.steps li { counter-increment: s; position: relative; padding-inline-start: 2.6rem; font: 400 1.4rem/1.3 "Averia Serif Libre", Georgia, serif }
+.steps li::before { content: counter(s); position: absolute; inset-inline-start: 0; top: -.14em; font-size: 2.1rem; line-height: 1.2; color: var(--amber) }
+.at-keep .steps li:first-child, .at-help .steps li:first-child { font-weight: 700; font-size: 1.75rem; line-height: 1.25 }
+q { display: block; quotes: none; color: #ffd294 }
+.dials { display: grid; gap: .5rem; margin-block: .7rem .2rem; margin-inline-start: -2.6rem }
+.dial { display: flex; align-items: center; gap: .9rem; min-height: 64px; padding: .6rem 1rem; border-radius: 3px; background: #ffe9c91a; box-shadow: inset 0 0 0 1px #ffd29466; color: var(--cream); text-decoration: none; font: 400 1.25rem/1.25 "Averia Serif Libre", serif } .dial small { display: block; font-size: 1.0625rem } .dial .handset { width: 30px; color: var(--amber) }
+.dial b, .people b { overflow-wrap: anywhere } .hand { background: none; box-shadow: inset 0 0 0 1px #ffd29433 } .hand .handset { opacity: .45 }
+.jump { min-height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1rem; text-align: start; font: 700 1.25rem/1.25 "Averia Serif Libre", Georgia, serif; border-radius: 3px; background: #a83a26; box-shadow: inset 0 0 0 1px #e07a5c66 } .jump svg { flex: none }
+[aria-invalid] { border-bottom-color: #ff8f6b !important }
+.promised { display: grid; gap: .55rem } .promised li { padding-inline-start: 1.5rem; position: relative } .promised li::before { content: ""; position: absolute; inset-inline-start: 0; top: .42em; width: 11px; height: 14px; background: var(--amber); box-shadow: 0 0 10px #ff9d4580 }
+.last { display: flex; flex-direction: column; margin-block-start: 1.6rem; gap: .3rem } .sure { padding: .6rem 0 1rem } .sure .wire { margin-inline-end: 1.6rem }
+.report p { margin-block-start: .8rem } .report a { display: block; width: fit-content; font: 700 1.5rem/1.5 "Averia Serif Libre", serif } .report small { display: block }
+.sources { display: grid; gap: 1.1rem } .sources a { display: block; padding-block: .15rem }
+.answer { font: 400 1.3rem/1.35 "Averia Serif Libre", serif; color: #ffd294 }
+.at-travel .moment { min-height: 34svh }
+
+/* wide screens: words on the left, valley on the right */
+@media (min-aspect-ratio: 105/100) and (min-width: 700px) {
+  body { font-size: 1.25rem }
+  .moment h1, .moment > p, .words p { text-shadow: 0 0 3px var(--earth), 0 0 12px var(--earth), 0 0 12px var(--earth) }
+  main, .at-keep, .at-help, .at-sources { padding-block-start: 0; justify-content: center }
+  .moment { width: min(46vw, 40rem); padding: 5.5rem 2rem 3rem clamp(2rem, 6vw, 6rem); padding-inline: clamp(2rem, 6vw, 6rem) 2rem }
+  .moment::before, .at-open .moment::before { position: fixed; inset: 0 auto 0 0; width: 64vw; height: auto; background: linear-gradient(to right, color-mix(in srgb, var(--earth) 90%, transparent) 42%, color-mix(in srgb, var(--earth) 62%, transparent) 66%, transparent) }
+  [data-hour=night] .moment::before, [data-hour=unknown] .moment::before { opacity: .58 }
+  [dir=rtl] .moment::before { inset: 0 0 0 auto; transform: scaleX(-1) }
+  .at-open .moment { justify-content: center; gap: 2rem; padding-block: 2rem } .at-open .moment::before { display: block; opacity: .72 } .at-open .words { margin: 0; padding: 0 } .at-open .words::before { display: none }
+  .sign { margin-inline: -1rem 0 } .title { max-height: 46svh; width: auto }
+  .lamp { width: auto; align-self: flex-start; min-width: 18rem }
+}
+.plain #names { display: none }
+#paper { display: none }
+.plain-text { padding: 2rem }
+
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important } }
+@media (forced-colors: active) { .lamp, .choices button, .dial { border: 2px solid } [aria-pressed=true] .pane { forced-color-adjust: none } }
+
+@media print {
+  @page { margin: 14mm }
+  html, body { background: #fff; color: #111; min-height: 0 }
+  body > *:not(#paper) { display: none !important }
+  #paper { display: block; font: 400 13pt/1.4 "Atkinson Hyperlegible Next", "Averia Serif Libre", sans-serif; color: #111 }
+  #paper .sign { display: block; width: 100%; margin: 0 0 4mm; stroke: #111; stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; overflow: hidden }
+  #paper h2, #paper h3 { color: #111; font: 700 19pt/1.2 "Averia Serif Libre", serif; margin: 0 0 3mm } #paper h3 { font-size: 15pt; margin-top: 7mm }
+  #paper ol { padding-left: 8mm; font: 400 18pt/1.45 "Averia Serif Libre", serif } #paper ol li:first-child { font-weight: 700; font-size: 25pt }
+  #paper .rows { margin-top: 5mm } .row { display: grid; grid-template-columns: 42mm 1fr 1.2fr; align-items: end; padding: 2.5mm 0; border-bottom: .3mm solid #111; font-size: 14pt; break-inside: avoid } .row b { font: 700 18pt/1.1 "Averia Serif Libre", serif } .row em { font-style: normal; font-size: 17pt } 
+  #paper .q { margin-top: 5mm; font-size: 14pt } #paper .q small { display: block; color: #333; font-size: 11pt } #paper ul { padding-left: 6mm }
+}

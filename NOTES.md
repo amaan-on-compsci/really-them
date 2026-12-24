@@ -14,3 +14,36 @@
 - No request leaves the page after it loads. Checked in the browser, and blocked by the page's own policy.
 - Every number and link matches its official source on the day checked.
 - Nothing on it helps someone run the scam.
+
+## The idea
+Anyone can ring you. When you ring them, you choose where it goes. Everything on the page serves that: a call comes down a wire from the dark, you hang up, and your own light runs along the wire to their window.
+
+## What the advice rests on (read at the source, 23 December 2026)
+| We say | Source |
+|---|---|
+| Hang up and ring back on a number you already have | Canadian Anti-Fraud Centre, FTC, UK Stop! Think Fraud |
+| No answer? Ring another relative or friend | FTC alert, November 2026 |
+| Can't hang up? Ask what only the real person would know | FTC |
+| On a landline, use another phone | UK Report Fraud, seen only through a search result because their site refuses automated visits |
+| A secret word is allowed but comes second | FBI, UK Stop! Think Fraud and Starling Bank recommend one. We found no study showing it works. In a 2015 Google study 40% of English-speaking US users couldn't recall their secret answers |
+| Warnings carry over to other scams, at least for a while | Scheibe and others, 2014. Past fraud victims got a mock scam call two or four weeks after a warning. After a warning about a different scam, fewer accepted outright at four weeks (p = .005; two weeks only a trend, p = .064), though they hedged rather than refused. The same-scam warning beat no warning at two weeks but not at four. Comparing two weeks with four directly showed no significant difference for either (p = .383 and .138), so "wears off" is not firm. It tested warnings. Teaching one habit is our judgement, not their finding |
+| Practise it, and come back to it | Trial with over 4,000 US adults, 2022: training raised detection without lowering trust in real messages, but faded. It covered letters, email and SMS, not voice calls |
+
+Asking about "last time we were together" is our own idea. It follows from the memory problem. Nobody has tested it, and a posted photo could give the answer away.
+
+## Numbers and links
+- Canada 1-888-495-8501 and hours: on the Centre's own page.
+- UK 0300 123 2040: GOV.UK. 159: Stop Scams UK. 101: Stop! Think Fraud.
+- India 1930 and the portal: Press Information Bureau, 21 July 2026.
+- US: the FTC gives a website, so we give no phone number.
+- No emergency numbers. We couldn't open an official page for 911, so the page says "your local emergency number".
+
+## Weak points
+- No real family has used it. Whether anyone rings back weeks later is unknown.
+- Ringing back fails if the real phone is stolen or its number has been taken over. That's why there is a second person.
+- iPhones can clear the plan after seven days of Safari use without a visit. The page says so and pushes paper.
+- English only. All the words are in `src/words.js`, and the layout is written to flip for right-to-left.
+
+## Working on it
+`npm install`, then `node build.mjs` makes `site/`, which is plain files. `node check.mjs` uses it like a person would, in your own Chrome.
+Fonts: Averia Serif Libre and Atkinson Hyperlegible Next, both SIL Open Font License. 3D: three.js, MIT. The lettering and the valley are drawn in code.

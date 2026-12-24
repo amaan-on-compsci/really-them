@@ -73,7 +73,7 @@ function placeNames(at) {
 }
 const everyone = () => [...plan.people, ...(plan.other && plan.other.n ? [plan.other] : [])].slice(0, 6)
 
-function hour(h) { body.dataset.hour = h; const c = { mist: '#a9c6c2', squall: '#76827a', gone: '#a7b0aa', lifting: '#9cc3c6', clear: '#84bcc6', noon: '#74b3c1' }[h]; $('meta[name=theme-color]').content = c }
+function hour(h) { body.dataset.hour = h; const c = { mist: '#a9c6c2', squall: '#76827a', closed: '#6c776e', gone: '#a7b0aa', lifting: '#9cc3c6', clear: '#84bcc6', noon: '#74b3c1' }[h]; $('meta[name=theme-color]').content = c }
 function look(view, time, names = false, sec) { hour(time); namesOn = names; V('go', view, time, sec) }
 
 // ---------- moving between moments ----------
@@ -140,7 +140,7 @@ const SCREENS = {
   },
   ring() { look('close', 'squall', false, 2.2); V('ringing', true); sound.ring(); return [h1(W.ring.h), ps(W.ring.p), onward(W.ring.go, () => { sound.click(); show('voice') })] },
   voice() {
-    look('close', 'squall'); V('ringing', true)
+    look('close', 'closed'); V('ringing', true)               // the fog takes everyone else; only the caller's wire is left
     const more = el('p', { cls: 'answer', role: 'status' })
     const but = wire(W.voice.but, () => { more.textContent = W.voice.answer; but.remove() })
     return [h1(W.voice.h), ps(W.voice.p), el('button', { cls: 'go hang', type: 'button', on: () => { sound.click(); show('quiet') } }, down(), el('span', {}, W.voice.go)), but, more]
@@ -149,7 +149,8 @@ const SCREENS = {
   travel() {
     hour('clear'); namesOn = false; const me = here
     const go = () => { if (here === me) { sound.arrive(); show('home', { how: 'replace' }) } }
-    if (shore) shore.ringBack(0).then(() => setTimeout(go, still ? 900 : 500)); else setTimeout(go, 1800)
+    const t = performance.now(), then = () => setTimeout(go, Math.max(500, 1800 - performance.now() + t))      // always long enough to read
+    if (shore) shore.ringBack(0).then(then); else then()
     return [h1(W.travel.h)]
   },
   home() { look('them', 'clear'); return [h1(W.home.h), ps(W.home.p), onward(W.home.go, () => show('who'))] },

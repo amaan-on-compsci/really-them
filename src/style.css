@@ -9,7 +9,7 @@
 [hidden] { display: none !important }
 html { background: #dfe4da; -webkit-text-size-adjust: 100%; text-size-adjust: 100% }
 body { --earth: #dfe5da; transition: --earth 2.4s; min-height: 100svh; color: var(--ink); font: 400 1.1875rem/1.5 "Atkinson Hyperlegible Next", "Averia Serif Libre", system-ui, sans-serif; background: linear-gradient(#a9c6c2, #d3e0d8 34%, var(--earth) 58%) fixed; overflow-x: hidden }
-body[data-hour=squall] { --earth: #b3b8a7 }
+body[data-hour=squall], body[data-hour=closed] { --earth: #b3b8a7 }
 body[data-hour=gone] { --earth: #c9cec4 }
 body[data-hour=clear], body[data-hour=lifting] { --earth: #dfe8de }
 body[data-hour=noon] { --earth: #e4eadd }
@@ -125,7 +125,7 @@ q { display: block; quotes: none; color: var(--red) }
   main, .at-keep, .at-help, .at-sources { padding-block-start: 0; justify-content: center }
   .moment { width: min(46vw, 40rem); padding: 5.5rem 2rem 3rem clamp(2rem, 6vw, 6rem); padding-inline: clamp(2rem, 6vw, 6rem) 2rem }
   .moment::before, .at-open .moment::before { position: fixed; inset: 0 auto 0 0; width: 64vw; height: auto; background: linear-gradient(to right, color-mix(in srgb, var(--earth) 90%, transparent) 42%, color-mix(in srgb, var(--earth) 62%, transparent) 66%, transparent) }
-  [data-hour=squall] .moment::before { opacity: .7 }
+  [data-hour=squall] .moment::before, [data-hour=closed] .moment::before { opacity: .7 }
   [dir=rtl] .moment::before { inset: 0 0 0 auto; transform: scaleX(-1) }
   .at-open .moment { justify-content: center; gap: 2rem; padding-block: 2rem } .at-open .moment::before { display: block; opacity: .72 } .at-open .words { margin: 0; padding: 0 } .at-open .words::before { display: none }
   .sign { margin-inline: -1rem 0 } .title { max-height: 46svh; width: auto }

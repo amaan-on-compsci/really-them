@@ -16,7 +16,9 @@
 - Nothing on it helps someone run the scam.
 
 ## The idea
-Anyone can ring you. When you ring them, you choose where it goes. Everything on the page serves that: a call comes down a wire out of the fog, you hang up, and as you ring back the fog lifts along the wire until you can see their house. A flag goes up when somebody is home.
+Anyone can ring you. When you ring them, you choose where it goes. Everything on the page serves that: a call comes down a wire out of the fog, you hang up, and as you ring back the fog lifts along the wire until you can see their house. A flag goes up when somebody is home. While the caller talks, the fog takes everyone else and the colour drains out of your own house. It comes back when you hang up.
+
+On a slow phone the picture gets softer, then stands still. The words and buttons never wait for it.
 
 ## What the advice rests on (read at the source, 23 December 2026)
 | We say | Source |

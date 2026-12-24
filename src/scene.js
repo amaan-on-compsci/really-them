@@ -19,18 +19,19 @@ const YOU = [0, 0], FLOOR = 1.35, TOP = 4.25
 const SLOTS = [[6.6, -13.4], [-4.7, -13.6], [1.7, -19.4], [.5, -12.4], [7, -21.8], [-5.2, -21]]
 
 const WEATHER = {
-  //        sky top     sky mid     horizon     fog         light up    light down  sun        up   sun  fog   wind
-  mist:    ['#a9c6c2', '#cfddd6', '#e2e6db', '#dbe2d8', '#ffffff', '#a8a48f', '#fff2d8', 2.0, 1.5, .034, .12],
-  squall:  ['#76827a', '#8b9488', '#a4a997', '#9aa08f', '#cfd3c0', '#77745f', '#dcd9b4', 1.7, .5, .066, 1],
-  gone:    ['#a7b0aa', '#b9c0b8', '#c6cbc1', '#c2c8be', '#e8ece6', '#8f8f82', '#ffffff', 1.7, .4, .058, .22],
-  lifting: ['#9cc3c6', '#c6dcd6', '#e8eadd', '#d9e3da', '#ffffff', '#a8a48f', '#fff0d2', 2.0, 1.9, .021, .08],
-  clear:   ['#84bcc6', '#b6d8d6', '#ecedde', '#d6e4dc', '#ffffff', '#aca68e', '#ffefcc', 2.0, 2.3, .015, .04],
-  noon:    ['#74b3c1', '#aed5d4', '#f0eedc', '#d9e6dc', '#ffffff', '#b0a98f', '#ffeec8', 2.05, 2.6, .010, .03],
+  //        sky top     sky mid     horizon     fog         light up    light down  sun        up   sun  fog   wind  shut
+  mist:    ['#a9c6c2', '#cfddd6', '#e2e6db', '#dbe2d8', '#ffffff', '#a8a48f', '#fff2d8', 2.0, 1.5, .034, .12, 0],
+  squall:  ['#76827a', '#8b9488', '#a4a997', '#9aa08f', '#cfd3c0', '#77745f', '#dcd9b4', 1.7, .5, .066, 1, .45],
+  closed:  ['#6c776e', '#8b9285', '#959a89', '#92988a', '#cfd3c0', '#77745f', '#dcd9b4', 1.65, .4, .07, 1, 1],
+  gone:    ['#a7b0aa', '#b9c0b8', '#c6cbc1', '#c2c8be', '#e8ece6', '#8f8f82', '#ffffff', 1.7, .4, .058, .22, 0],
+  lifting: ['#9cc3c6', '#c6dcd6', '#e8eadd', '#d9e3da', '#ffffff', '#a8a48f', '#fff0d2', 2.0, 1.9, .021, .08, 0],
+  clear:   ['#84bcc6', '#b6d8d6', '#ecedde', '#d6e4dc', '#ffffff', '#aca68e', '#ffefcc', 2.0, 2.3, .015, .04, 0],
+  noon:    ['#74b3c1', '#aed5d4', '#f0eedc', '#d9e6dc', '#ffffff', '#b0a98f', '#ffeec8', 2.05, 2.6, .010, .03, 0],
 }
 
 const VIEWS = {
   // portrait and landscape framings: camera position, look-at, fov
-  open:    { p: [[-1.9, 2.5, 23.5], [.9, 7.5, -9], 42], l: [[-2.8, 2.4, 16], [.9, 3.9, -9], 36] },
+  open:    { p: [[-1.9, 2.5, 23.5], [.9, 7.5, -9], 42], l: [[-2.8, 2.4, 17.5], [.9, 5.3, -9], 36] },
   home:    { p: [[4.4, 2.7, 13], [.15, 3.7, 0], 38], l: [[4.6, 2.7, 12.6], [-.2, 2.9, 0], 33] },
   close:   { p: [[3.4, 2.3, 11.6], [.3, 3.6, 0], 39], l: [[3.8, 2.3, 11], [-.3, 2.9, 0], 33] },
   gone:    { p: [[3.6, 3.4, 6.8], [-10, 5.1, -3.4], 46], l: [[2.2, 3.3, 4.6], [-10, 4.1, -3.4], 40] },
@@ -119,25 +120,25 @@ class Wire extends Curve {                           // hangs between posts unde
 }
 const FOGGED = `float fogged(float d,float den){ return 1.-exp(-den*den*d*d); }`
 const wireMaterial = () => new ShaderMaterial({
-  uniforms: { uHead: { value: -1 }, uTail: { value: .5 }, uOn: { value: 0 }, uBump: { value: 0 }, uTint: { value: new Color('#d8412a') }, uInk: { value: new Color('#1b3035') }, uFog: { value: new Color() }, uDen: { value: .02 }, uPx: { value: .001 }, uT: { value: 0 }, uShake: { value: 0 } },
+  uniforms: { uHead: { value: -1 }, uTail: { value: .5 }, uOn: { value: 0 }, uBump: { value: 0 }, uTint: { value: new Color('#d8412a') }, uInk: { value: new Color('#1b3035') }, uFog: { value: new Color() }, uDen: { value: .02 }, uPx: { value: .001 }, uT: { value: 0 }, uShake: { value: 0 }, uShut: { value: 0 } },
   vertexShader: `uniform float uPx,uT,uShake,uHead,uBump; varying float vT; varying float vD;
     void main(){ vT=uv.x; vec3 p=position; float span=sin(uv.x*3.14159);
       p.y+=sin(uT*1.1+uv.x*14.)*.014*span + (sin(uT*41.+uv.x*70.)+.6*sin(uT*67.+uv.x*131.))*uShake*.05*smoothstep(0.,.03,uv.x);
       vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z; float b=(uv.x-uHead)*34.; float lump=uHead>-.5?exp(-b*b)*uBump:0.;
       vec3 n=normalize(normalMatrix*normal); m.xyz+=n*max(.014, vD*uPx)*(1.+lump+uShake*1.1); gl_Position=projectionMatrix*m; }`,
-  fragmentShader: `uniform float uHead,uTail,uOn,uDen; uniform vec3 uTint,uInk,uFog; varying float vT; varying float vD; ${FOGGED}
+  fragmentShader: `uniform float uHead,uTail,uOn,uDen,uShut; uniform vec3 uTint,uInk,uFog; varying float vT; varying float vD; ${FOGGED}
     void main(){ float b=uHead-vT; float g=b<0.?exp(-b*b*9000.):exp(-b/uTail*1.2); g=max(g*step(-.5,uHead),uOn);
-      vec3 c=mix(uInk,uTint,clamp(g,0.,1.)); gl_FragColor=vec4(mix(c,uFog,fogged(vD,uDen)*(1.-.75*g)),1.);
+      vec3 c=mix(uInk,uTint,clamp(g,0.,1.)); gl_FragColor=vec4(mix(c,uFog,max(fogged(vD,uDen)*(1.-.75*g),uShut*smoothstep(13.,20.,vD))),1.);
       #include <colorspace_fragment>
     }`,
 })
 const flagMaterial = hex => new ShaderMaterial({
-  side: DoubleSide, uniforms: { uUp: { value: 0 }, uC: { value: new Color(hex) }, uFog: { value: new Color() }, uDen: { value: .02 }, uT: { value: 0 }, uWind: { value: 0 }, uLight: { value: 1 } },
+  side: DoubleSide, uniforms: { uUp: { value: 0 }, uC: { value: new Color(hex) }, uFog: { value: new Color() }, uDen: { value: .02 }, uT: { value: 0 }, uWind: { value: 0 }, uLight: { value: 1 }, uDrain: { value: 0 } },
   vertexShader: `uniform float uUp,uT,uWind; varying vec2 vU; varying float vD,vS;
     void main(){ vU=uv; vec3 p=position; float w=uv.x*6.-uT*(3.+uWind*9.); float a=uv.x*(.05+.05*uWind); p.z+=sin(w)*a*1.6; p.y+=cos(w*.8)*a*.5-uv.x*.05*(1.-uWind); p.y+=mix(-1.25,0.,uUp); vS=cos(w);
       vec4 m=modelViewMatrix*vec4(p,1.); vD=-m.z; gl_Position=projectionMatrix*m; }`,
-  fragmentShader: `uniform vec3 uC,uFog; uniform float uDen,uUp,uLight; varying vec2 vU; varying float vD,vS; ${FOGGED}
-    void main(){ if(uUp<.02||vU.x>1.-.34*(1.-abs(2.*vU.y-1.))) discard; vec3 c=uC*(1.+.14*vS)*uLight; gl_FragColor=vec4(mix(c,uFog,fogged(vD,uDen)*.8),1.);
+  fragmentShader: `uniform vec3 uC,uFog; uniform float uDen,uUp,uLight,uDrain; varying vec2 vU; varying float vD,vS; ${FOGGED}
+    void main(){ if(uUp<.02||vU.x>1.-.34*(1.-abs(2.*vU.y-1.))) discard; vec3 c=mix(uC,vec3(dot(uC,vec3(.3,.55,.15))*1.5),uDrain)*(1.+.14*vS)*uLight; gl_FragColor=vec4(mix(c,uFog,fogged(vD,uDen)*.8),1.);
       #include <colorspace_fragment>
     }`,
 })
@@ -178,13 +179,14 @@ export async function createScene(canvas, { still = false } = {}) {
 
   mark('sky'); await breathe()
   // the flats: sand bars, and shallow water between them
-  const wet = { uT: { value: 0 }, uWind: { value: 0 }, uWater: { value: new Color('#9dbab1') } }
+  const shut = { value: 0 }, SHUT = s => s.replace('#include <fog_fragment>', '#include <fog_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,fogColor,uShut*smoothstep(13.,20.,vFogDepth));')
+  const wet = { uShut: shut, uT: { value: 0 }, uWind: { value: 0 }, uWater: { value: new Color('#9dbab1') } }
   const flatMat = new MeshLambertMaterial({ transparent: true })
   flatMat.onBeforeCompile = q => {
     Object.assign(q.uniforms, wet)
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvW=position;')
-    q.fragmentShader = q.fragmentShader.replace('#include <common>', `#include <common>
-      varying vec3 vW; uniform float uT,uWind; uniform vec3 uWater;
+    q.fragmentShader = SHUT(q.fragmentShader).replace('#include <common>', `#include <common>
+      varying vec3 vW; uniform float uT,uWind,uShut; uniform vec3 uWater;
       float hh(vec2 p){ return fract(sin(dot(p,vec2(41.3,289.1)))*4375.85); }
       float nn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y); }`)
       .replace('#include <color_fragment>', `#include <color_fragment>
@@ -192,12 +194,12 @@ export async function createScene(canvas, { still = false } = {}) {
         vec2 e=w+vec2(nn(w*.35)*3.2,nn(w*.35+7.)*2.2);
         float bar=nn(e*vec2(.085,.21)+3.)*.62+nn(e*vec2(.21,.5))*.26+nn(e*vec2(.7,1.7))*.12;
         bar-=.2*exp(-dot((w-vec2(-.2,2.6))*vec2(.3,.42),(w-vec2(-.2,2.6))*vec2(.3,.42)))+.16*exp(-dot((w-vec2(6.6,-10.8))*.4,(w-vec2(6.6,-10.8))*.4));
-        bar+=.035;
+        bar+=.07;
         float sand=smoothstep(.475,.515,bar), dry=smoothstep(.5,.62,bar);
         float rip=sin(w.y*13.+nn(w*vec2(.9,1.6))*9.+w.x*.7)*.5+.5, grain=nn(w*vec2(46.,46.));
         vec3 s=mix(vec3(.30,.265,.195),vec3(.53,.465,.34),dry); s*=1.+((rip-.5)*.26+(grain-.5)*.3)*near;
         float wav=nn(vec2(w.x*1.1+uT*(.25+uWind*2.),w.y*5.+uT*.2))*.6+nn(vec2(w.x*3.-uT*(.2+uWind*3.),w.y*13.))*.4;
-        float a=mix(.86,.2,smoothstep(.45,1.,graze)); a=clamp(a+smoothstep(.6,.8,wav)*.22+uWind*(.34+.5*smoothstep(.35,.7,wav)),0.,.97);
+        float a=mix(.9,.52,smoothstep(.45,1.,graze)); a=clamp(a+smoothstep(.6,.8,wav)*.22+uWind*(.34+.5*smoothstep(.35,.7,wav)),0.,.97);
         vec3 sea=uWater*(1.+(wav-.5)*(.12+.45*uWind));
         float edge=smoothstep(.455,.475,bar)*(1.-sand);
         diffuseColor.rgb=mix(mix(sea,vec3(.34,.33,.27),edge*.35),s,sand); diffuseColor.a=mix(a,1.,sand); }`)
@@ -208,7 +210,7 @@ export async function createScene(canvas, { still = false } = {}) {
   // a house you haven't reached yet is only a pale shape. It gains its colour when somebody answers.
   const woke = v => {
     const u = { value: v }, m = new MeshLambertMaterial({ vertexColors: true, flatShading: true })
-    m.onBeforeCompile = q => { q.uniforms.uWoke = u; q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWoke;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(l),vec3(.52,.56,.53),.62),diffuseColor.rgb,uWoke); }') }
+    m.onBeforeCompile = q => { q.uniforms.uWoke = u; q.uniforms.uShut = shut; q.fragmentShader = SHUT(q.fragmentShader).replace('#include <common>', '#include <common>\nuniform float uWoke,uShut;').replace('#include <color_fragment>', '#include <color_fragment>\n{ float l=dot(diffuseColor.rgb,vec3(.3,.55,.15)); diffuseColor.rgb=mix(mix(vec3(l),vec3(.52,.56,.53),.62),diffuseColor.rgb,uWoke); }') }
     m.customProgramCacheKey = () => 'woke'; return { m, u }
   }
   const pennant = () => { const w = 1.0, h = .5; return new PlaneGeometry(w, h, 14, 1).translate(w / 2, 0, 0) }
@@ -298,17 +300,32 @@ export async function createScene(canvas, { still = false } = {}) {
     aim(view); if (k >= 1) { eye.p.copy(goal.p); eye.a.copy(goal.a); eye.f = goal.f }
     wake()
   }
-  let quality = 1, slow = 0, last = 0, t0 = 0, raf = 0, frames = 0
+  let quality = 1, last = 0, t0 = 0, raf = 0, frames = 0, sum = 0, count = 0, before = 0, settled = false
+  // An old phone gets a softer picture, then a still one. The words and buttons must never wait for the scenery.
+  function rest() { still = true; quality = .6; if (k < 1) k = .999; if (run) run.d = .01; size() }
+  function keepUp(gap) {
+    if (still || settled || frames < 6 || gap > 1.5) return
+    sum += gap; count++
+    if (sum < .7 || count < 3) return
+    const avg = sum / count; sum = count = 0
+    if (avg < .027) { before = 0; return }
+    if (avg > .11) return rest()
+    if (before && avg > before * .9) {               // softer didn't help: it's a phone that runs at 30, or one that can't
+      if (avg < .045) { quality = 1; settled = true; size() } else rest()
+      return
+    }
+    before = avg
+    if (quality > .6) { quality = quality > .8 ? .75 : .55; size() } else if (avg > .045) rest(); else settled = true
+  }
   const v3 = new Vector3(), INK = new Color('#1b3035'), RED = new Color('#d8412a'), SOUR = new Color('#f0d912'), GREY = new Color('#7d8a86')
 
   function frame(now) {
     raf = 0
-    const dt = Math.min(.05, (now - last) / 1000 || .016); last = now; t0 += dt; frames++
-    if (frames > 40 && frames < 400 && quality > .6) { slow = slow * .95 + dt * .05; if (slow > .024) { quality *= .8; slow = .016; frames = 41; size() } }
+    const gap = (now - last) / 1000 || .016, dt = Math.min(.12, gap); keepUp(gap); last = now; t0 += dt; frames++
     // the weather
-    const e = still ? 1 : 1 - Math.exp(-dt * (run && slowly ? .42 : 1.7))
+    const e = still ? 1 : 1 - Math.exp(-dt * (run && slowly ? .42 : to === T.gone ? 3.4 : 1.7))
     light.c.forEach((c, i) => c.lerp(to.c[i], e)); light.n = light.n.map((n, i) => mix(n, to.n[i], e))
-    const [a, b, c, f, hu, hd, su] = light.c, [up, down, den, wind] = light.n
+    const [a, b, c, f, hu, hd, su] = light.c, [up, down, den, wind, close] = light.n; shut.value = close; under.visible = close < .3        // no reflections in a storm, so don't draw them
     skyU.a.value.copy(a); skyU.b.value.copy(b); skyU.c.value.copy(c); scene.fog.color.copy(f); scene.fog.density = den
     hemi.color.copy(hu); hemi.groundColor.copy(hd); sun.color.copy(su); hemi.intensity = up; sun.intensity = down
     for (const u of [skyU, wet, smU, rnU]) { u.uT.value = t0; u.uWind.value = wind }
@@ -323,17 +340,18 @@ export async function createScene(canvas, { still = false } = {}) {
     camera.position.x += ptr.x * reach * .035 + (still ? 0 : Math.sin(t0 * .16) * reach * .006); camera.position.y += -ptr.y * reach * .02 + (still ? 0 : Math.sin(t0 * .21) * reach * .004)
     camera.fov = eye.f; camera.lookAt(eye.a); camera.updateProjectionMatrix()
     smU.uS.value = H * dpr * 1.1; rain.quaternion.identity()
-    // homes
+    // homes. The colour goes out of yours while the caller has you, and comes straight back when you hang up.
+    const drain = .82 * smooth(.45, 1, close)
     for (const h of homes) {
-      h.now += (h.lit - h.now) * (still ? 1 : 1 - Math.exp(-dt * 2.4)); h.mat.u.value = h.now
-      const g = h.flag; g.uUp.value = h.now; g.uFog.value.copy(f); g.uDen.value = den; g.uT.value = still ? 0 : t0; g.uWind.value = wind; g.uLight.value = Math.min(1, .4 + up * .3)
+      h.now += (h.lit - h.now) * (still ? 1 : 1 - Math.exp(-dt * 2.4)); h.mat.u.value = h === homes[0] ? 1 - drain : h.now
+      const g = h.flag; g.uUp.value = h.now; g.uDrain.value = h === homes[0] ? drain : 0; g.uFog.value.copy(f); g.uDen.value = den; g.uT.value = still ? 0 : t0; g.uWind.value = wind; g.uLight.value = Math.min(1, .4 + up * .3)
     }
     // wires
-    shake += (badTo - shake) * (1 - Math.exp(-dt * 6)); ghost += ((to === T.gone ? 1 : 0) - ghost) * (1 - Math.exp(-dt * 1.5))
+    shake += (badTo - shake) * (still ? 1 : 1 - Math.exp(-dt * 6)); ghost += ((to === T.gone ? 1 : 0) - ghost) * (1 - Math.exp(-dt * 1.5))
     const px = 1.25 * Math.tan(eye.f * Math.PI / 360) * 2 / H * .62
-    wires.forEach((w, i) => { const u = w.u; u.uFog.value.copy(f); u.uDen.value = i ? den : den * .82; u.uPx.value = px; u.uT.value = still ? 0 : t0; u.uShake.value = i || still ? 0 : shake; u.uInk.value.copy(INK) })
+    wires.forEach((w, i) => { const u = w.u; u.uFog.value.copy(f); u.uDen.value = i ? den : den * .82; u.uPx.value = px; u.uT.value = still ? 0 : t0; u.uShake.value = i || still ? 0 : shake; u.uShut.value = i ? close : 0; u.uInk.value.copy(INK) })
     const D = wires[0].u
-    if (badTo || shake > .02) { D.uTint.value.copy(SOUR); D.uTail.value = .16; D.uBump.value = 5; D.uOn.value = shake * (still ? .85 : .7 + .25 * Math.sin(t0 * 23)); D.uHead.value = still ? -1 : 1.05 - ((t0 * .7) % 1.2) }
+    if (badTo || shake > .02) { D.uTint.value.copy(SOUR); D.uTail.value = .16; D.uBump.value = 5; D.uOn.value = shake * .85; D.uHead.value = still ? -1 : 1.05 - ((t0 * .7) % 1.2) }
     else if (ghost > .2 && !still) { D.uTint.value.copy(GREY); D.uTail.value = .1; D.uBump.value = 2.2; D.uOn.value = 0; D.uHead.value = (t0 * .2) % 1.4 }
     else { D.uHead.value = -1; D.uOn.value = 0 }
     if (run) {
@@ -344,7 +362,7 @@ export async function createScene(canvas, { still = false } = {}) {
     wires.forEach((w, i) => { if (i && !(run && run.i === i - 1)) { w.u.uOn.value += ((w.hold || 0) - w.u.uOn.value) * (1 - Math.exp(-dt * 2.5)); if (w.u.uHead.value > -1 && (w.u.uOn.value > .9 || !w.hold)) w.u.uHead.value = -1 } })
     renderer.render(scene, camera)
     if (onLabels) onLabels(homes.slice(1).map(h => { v3.set(h.x, FLOOR - .1, h.z + 1.1).project(camera); return { x: (v3.x + 1) / 2 * W, y: (1 - v3.y) / 2 * H } }))
-    const moving = k < 1 || run || badTo || Math.abs(to.n[0] - light.n[0]) > .004 || homes.some(h => Math.abs(h.now - h.lit) > .01) || wires.some((w, i) => i && Math.abs((w.hold || 0) - w.u.uOn.value) > .01)
+    const moving = k < 1 || run || (badTo && !still) || Math.abs(to.n[0] - light.n[0]) > .004 || homes.some(h => Math.abs(h.now - h.lit) > .01) || wires.some((w, i) => i && Math.abs((w.hold || 0) - w.u.uOn.value) > .01)
     if (!still || moving) wake()
   }
   let started = false

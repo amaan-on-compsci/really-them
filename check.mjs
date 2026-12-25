@@ -52,6 +52,7 @@ const jobs = {
     const c = await seeded(), p = await c.newPage(), done = watch(p, 'usa'); await p.goto(url); await p.waitForSelector('#m-keep'); await p.tap('#now'); await p.waitForSelector('#m-help'); await p.tap('.choices.short button:has-text("United States")')
     const t = await p.textContent('#m-help'), spots = ['Hang up now', 'Ring the real person', 'Ring your bank now', 'Elder Fraud Hotline', 'ReportFraud'].map(x => t.indexOf(x)); say(spots.every((x, i) => x > (i ? spots[i - 1] : -1)), 'usa: hang up, the real person, the bank, and only then the hotline')
     say(await p.$('.report a[href="tel:+18333728311"]') && t.includes('60 or older') && t.includes('10 am to 6 pm Eastern'), 'usa: the hotline can be rung, and says who it is for and when')
+    say(t.includes('says they’re from here, don’t give them money or personal details'), 'usa: warns that scammers use the hotline’s name')
     await p.$eval('.report', e => e.scrollIntoView({ block: 'center' })); await p.waitForTimeout(500); await p.screenshot({ path: out + '/usa.png' }); done(); await c.close()
   },
   async large() {                                    // text at 200% on small phones: nothing off the side, and help still on the first screen

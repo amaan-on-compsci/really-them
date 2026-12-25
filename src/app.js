@@ -48,21 +48,6 @@ const HANDSET = '<path d="M5 15.5C5 9 11 5 20 5s15 4 15 10.500c0 1.600-1 2.700-2
 const up = () => svg('<path fill="currentColor" d="M8.200 3.300 5.300 4.900C3.400 6 3 8.200 3.600 10.500c1.900 7.300 8 13.500 15.400 15.600 2.300.7 4.600.2 5.700-1.700l1.600-2.800c.6-1 .3-2.200-.7-2.800l-4.300-2.500c-.9-.5-2-.3-2.700.5l-1.500 1.800c-3.300-1.500-5.900-4.200-7.300-7.500l1.800-1.400c.8-.7 1-1.800.5-2.700L9.800 4c-.3-.7-1-1-1.600-.7Z"/><path fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" d="M17.500 8.200c2 .5 3.600 2.100 4.100 4.100M18.300 3.200c4.200.9 7.500 4.200 8.400 8.400"/>', 'lifted', '0 0 30 30')
 const down = () => svg(HANDSET, 'handset', '0 0 40 22')
 
-// ---------- sound, only if asked for ----------
-let ac = null, ringer = null
-function tone(f, at, len, vol, type = 'sine') {
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.value = f
-  g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(vol, at + .02); g.gain.setValueAtTime(vol, at + len * .6); g.gain.exponentialRampToValueAtTime(.0001, at + len)
-  o.connect(g).connect(ac.destination); o.start(at); o.stop(at + len + .05); return o
-}
-const sound = {
-  on: false,
-  ring() { if (!this.on) return; const once = () => { const t = ac.currentTime + .03; for (const k of [0, .55]) { tone(660, t + k, .42, .035); tone(554, t + k, .42, .03); tone(1320, t + k, .3, .006) } }; once(); ringer = setInterval(once, 2600) },
-  hush() { clearInterval(ringer); ringer = null },
-  click() { if (this.on) { tone(170, ac.currentTime, .07, .12, 'triangle'); tone(90, ac.currentTime + .02, .09, .1) } },
-  arrive() { if (this.on) [392, 523.25, 659.25].forEach((f, i) => tone(f, ac.currentTime + .08 + i * .13, 1.5, .03)) },
-}
-
 // ---------- the shore ----------
 let shore = null
 const calls = []                                    // what the words asked for before the shore was ready
@@ -102,18 +87,16 @@ history.scrollRestoration = 'manual'
 function show(name, { how = 'push', focus = true, top = 0 } = {}) {
   if (how === 'push' && here && here !== name) { history.replaceState({ ...history.state, top: scrollY }, ''); history.pushState({ at: name, depth: ++depth }, '') }
   else if (how !== 'pop') history.replaceState({ at: name, depth }, '')
-  here = name; sound.hush(); if (name !== 'ring') V('ringing', false)
+  here = name; if (!['open', 'sent'].includes(name)) V('ringing', false)
   const s = el('section', { cls: 'moment', id: 'm-' + name })
   s.append(...[SCREENS[name]()].flat(3).filter(Boolean)); main.replaceChildren(s); main.className = 'at-' + name
   $('#back').hidden = !depth || name === 'keep' || name === 'travel'
-  $('#now').hidden = name === 'open' || name === 'help' || ['ring', 'voice', 'quiet', 'travel'].includes(name)
-  $('#tag').hidden = !['ring', 'voice', 'quiet', 'travel'].includes(name)
-  if (!$('#tag').hidden) { const h = s.querySelector('h1'); h.id = 'h'; h.setAttribute('aria-labelledby', 'tag h') }      // heard as well as seen: every step of the call says it's pretend
+  $('#now').hidden = name === 'help'
   if (focus) { const h = s.querySelector('h1'); if (h) h.focus({ preventScroll: true }) }
   scrollTo(0, top)
 }
-addEventListener('popstate', e => { const s = e.state || {}; depth = s.depth || 0; const to = SCREENS[s.at] ? s.at : 'open'; show(to === 'travel' ? 'quiet' : to, { how: 'pop', top: s.top || 0 }) })
-$('#back').append(svg('<path d="M14 4 6 12l8 8" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'chev', '0 0 20 24'), W.back); $('#now').textContent = W.now; $('#tag').textContent = W.tag
+addEventListener('popstate', e => { const s = e.state || {}; depth = s.depth || 0; const to = SCREENS[s.at] ? s.at : 'open'; show(to === 'travel' ? 'home' : to, { how: 'pop', top: s.top || 0 }) })
+$('#back').append(svg('<path d="M14 4 6 12l8 8" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'chev', '0 0 20 24'), W.back); $('#now').textContent = W.now
 // erased in one tab is erased in every tab, or the next change in the other one would save it again
 addEventListener('storage', e => { let left = null; try { left = localStorage.getItem(KEY) } catch { return } if ((e.key === KEY || e.key === null) && !left) { plan = { people: [], other: null, ask: '', agreed: [], done: false }; for (const k in drafts) delete drafts[k]; if (here === 'help') main.querySelectorAll('.dials').forEach(e => e.remove()); else show('open', { how: 'replace' }) } })
 $('#back').onclick = () => history.back()
@@ -147,78 +130,46 @@ function personForm(words, done, { value = {}, label } = {}) {
 }
 const dials = list => list.length ? el('div', { cls: 'dials' }, list.map(p => callLink(p))) : null, backup = () => plan.other && plan.other.n ? [plan.other] : []
 const callLink = p => { const n = tel(p.t); return n ? el('a', { cls: 'dial', href: 'tel:' + n }, up(), el('span', {}, el('b', {}, fill(W.keep.call, p.n)), el('small', {}, p.t))) : el('p', { cls: 'find' }, fill(W.keep.byHand, p.n)) }
-const drawer = (q, list) => el('details', {}, el('summary', {}, q), ...ps(list))
+const drawer = (q, list) => el('details', {}, el('summary', {}, q), ...list.map(x => typeof x === 'string' ? el('p', {}, x) : x))
+const fold = (q, list) => { const d = drawer(q, list); d.className = 'fold'; return d }
 
 const SCREENS = {
   open() {
-    look('open', 'mist'); V('people', 0)
-    return [title(), el('div', { cls: 'words' }, ps(W.open.p), onward(W.open.go, () => show('ready')), el('button', { cls: 'urgent', type: 'button', on: () => show('help') }, W.now), el('p', { cls: 'small' }, W.open.small))]
+    look('open', 'mist'); V('people', 0); V('ringing', true)
+    return [el('div', { cls: 'top' }, title(), el('p', { cls: 'what' }, W.open.p)), el('div', { cls: 'words' },
+      el('figure', { cls: 'caller' }, el('figcaption', {}, W.open.from), el('blockquote', {}, W.open.said)),
+      onward(W.open.go, () => show('travel')), el('button', { cls: 'other', type: 'button', on: () => show('sent') }, W.open.help))]
   },
-  ready() {
-    look('home', 'mist')
-    const box = el('input', { type: 'checkbox', id: 'snd' }); box.checked = sound.on
-    box.onchange = () => { sound.on = box.checked; if (box.checked) { ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); sound.arrive() } }
-    return [h1(W.ready.h), ps(W.ready.p), el('label', { cls: 'tick', for: 'snd' }, box, el('span', {}, W.ready.sound)), onward(W.ready.go, () => show('ring')), wire(W.ready.skip, () => show('who'))]
-  },
-  ring() { look('close', 'squall', false, 2.2); V('ringing', true); sound.ring(); return [h1(W.ring.h), ps(W.ring.p), onward(W.ring.go, () => { sound.click(); show('voice') })] },
-  voice() {
-    look('close', 'closed'); V('ringing', true)               // the fog takes everyone else; only the caller's wire is left
-    const more = el('p', { cls: 'answer', tabindex: '-1' })
-    const but = wire(W.voice.but, () => { more.textContent = W.voice.answer; more.focus({ preventScroll: true }); but.remove() })
-    return [h1(W.voice.h), ps(W.voice.p), el('button', { cls: 'go hang', type: 'button', on: () => { sound.click(); show('quiet') } }, down(), el('span', {}, W.voice.go)), but, more]
-  },
-  quiet() { look('gone', 'gone', false, 3.4); return [h1(W.quiet.h), ps(W.quiet.p), onward(W.quiet.go, () => show('travel')), el('p', { cls: 'small' }, W.quiet.note)] },
+  sent() { look('close', 'closed'); V('ringing', true); return [h1(W.sent.h), ps(W.sent.p), onward(W.sent.go, () => show('travel'))] },
   travel() {
     hour('clear'); namesOn = false; const me = here
-    const go = () => { if (here === me) { sound.arrive(); show('home', { how: 'replace' }) } }
+    const go = () => { if (here === me) show('home', { how: 'replace' }) }
     const t = performance.now(), then = () => setTimeout(go, Math.max(500, 1800 - performance.now() + t))      // always long enough to read
-    if (shore) shore.ringBack(0).then(then); else then()
+    if (shore) shore.ringBack(0, 3.4).then(then); else then()
     return [h1(W.travel.h)]
   },
-  home() { look('them', 'clear'); return [h1(W.home.h), ps(W.home.p), onward(W.home.go, () => show('who'))] },
+  home() { look('them', 'clear'); return [h1(W.home.h), ps(W.home.p), el('p', { cls: 'rule' }, el('b', {}, W.home.rule[0]), ' ', W.home.rule[1]), el('p', {}, W.home.after), onward(W.home.go, () => show('who'))] },
 
   who() {
     look('family', 'lifting', true); V('people', everyone().length)
     const list = el('ul', { role: 'list', cls: 'people' }), slot = el('div'), warn = el('p', { cls: 'hint warn', role: 'status' })
-    const next = onward(W.who.go, () => { if (form && form.typed() && !form.submit()) return; if (!plan.people.length) { warn.textContent = W.who.need; if (form) form.name.focus(); return } show('other') })
+    const next = onward(W.who.go, () => { if (form && form.typed() && !form.submit()) return; if (!plan.people.length) { warn.textContent = W.who.need; if (form) form.name.focus(); return } if (plan.other) show('other'); else { plan.done = true; save(); show('keep') } })
     let form = null
     const draw = focus => {
       list.replaceChildren(...plan.people.map((p, i) => el('li', { tabindex: '-1' }, el('span', {}, el('b', {}, p.n), p.t ? el('small', {}, p.t) : null), el('button', { type: 'button', cls: 'quiet', 'aria-label': fill(W.who.remove, p.n), on: () => { plan.people.splice(i, 1); save(); V('people', everyone().length); draw(); (list.children[Math.min(i, plan.people.length - 1)] || $('h1')).focus({ preventScroll: true }) } }, svg('<path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>', 'x', '0 0 24 24')))))
       list.hidden = !plan.people.length
       if (plan.people.length >= 5) { slot.replaceChildren(el('p', { cls: 'hint' }, W.who.full)); form = null; return }
       if (plan.people.length && !focus) { form = null; slot.replaceChildren(wire(W.who.another, () => draw(true), { cls: 'wire strong' })); return }
-      form = personForm(W.who, p => { plan.people.push(p); save(); warn.textContent = ''; if (shore) shore.light(plan.people.length - 1); V('people', plan.people.length - 1); sound.arrive(); draw(); list.lastElementChild.focus({ preventScroll: true }) }, { label: W.who.add })
+      form = personForm(W.who, p => { plan.people.push(p); save(); warn.textContent = ''; if (shore) shore.light(plan.people.length - 1); V('people', plan.people.length - 1); draw(); list.lastElementChild.focus({ preventScroll: true }) }, { label: W.who.add })
       form.f.addEventListener('input', () => { warn.textContent = '' }); slot.replaceChildren(form.f); if (focus) form.name.focus({ preventScroll: true })
     }
     draw(); return [h1(W.who.h), ps(W.who.p), list, slot, warn, next]
   },
   other() {
     look('family', 'lifting', true)
-    const go = () => { V('people', everyone().length); show('ask') }
+    const go = () => { V('people', everyone().length); plan.done = true; save(); show('keep') }
     const form = personForm(W.other, p => { plan.other = p; save(); go() }, { value: plan.other || {} })
     return [h1(W.other.h), ps(W.other.p), form.f, onward(W.other.go, () => form.submit()), wire(W.other.skip, () => { plan.other = null; save(); go() })]
-  },
-  ask() {
-    look('family', 'clear', true)
-    const own = el('textarea', { id: 'q', rows: '2', maxlength: '120' }), pick = el('div', { cls: 'choices', role: 'group', 'aria-label': W.ask.h })
-    const mark = () => pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.textContent === plan.ask)))
-    W.ask.choices.forEach(c => pick.append(el('button', { type: 'button', 'aria-pressed': 'false', on: () => { plan.ask = plan.ask === c ? '' : c; own.value = ''; save(); mark() } }, c)))
-    if (plan.ask && !W.ask.choices.includes(plan.ask)) own.value = plan.ask
-    own.oninput = () => { plan.ask = own.value.trim(); save(); mark() }; mark()
-    return [h1(W.ask.h), ps(W.ask.p), pick, el('label', { for: 'q' }, W.ask.own), own, el('p', { cls: 'hint' }, W.ask.warn), drawer(W.ask.more, W.ask.moreText), onward(W.ask.go, () => show('never')), wire(W.ask.skip, () => { plan.ask = ''; save(); show('never') })]
-  },
-  never() {
-    look('family', 'clear', true)
-    const next = onward(W.never.go, () => { if (plan.agreed.filter(Boolean).length === 4) show('tryit') })
-    const label = next.firstChild, set = () => { const all = [0, 1, 2, 3].every(i => plan.agreed[i]); next.setAttribute('aria-disabled', String(!all)); label.textContent = all ? W.never.go : W.never.left }
-    const list = el('ul', { role: 'list', cls: 'vows' }, W.never.list.map((t, i) => { const b = el('button', { type: 'button', 'aria-pressed': String(!!plan.agreed[i]), on: () => { plan.agreed[i] = !plan.agreed[i]; b.setAttribute('aria-pressed', String(plan.agreed[i])); save(); sound.click(); set() } }, svg('<path class="staff" d="M9 3v47"/><path class="flag" d="M10 5h30l-7 8 7 8H10z"/>', 'mast', '0 0 44 52'), el('span', {}, t)); return el('li', {}, b) }))
-    set(); return [h1(W.never.h), ps(W.never.p), list, next]
-  },
-  tryit() {
-    if (!plan.people.length) return SCREENS.who()
-    look('family', 'clear', true)
-    const p = plan.people.find(x => tel(x.t)) || plan.people[0] || { n: '…' }, end = () => { plan.done = true; save(); show('keep') }
-    return [h1(W.tryit.h), el('p', {}, fill(W.tryit.p[0], p.n)), el('p', {}, W.tryit.p[1]), callLink(p), onward(W.tryit.go, end), wire(W.tryit.skip, end)]
   },
   keep() {
     look('keep', 'noon', true, 4.5); V('people', everyone().length)
@@ -226,11 +177,12 @@ const SCREENS = {
     // timed by when the finger touched, not by when a slow phone got round to it
     let opened = 0; const tooSoon = e => { const t = e.timeStamp, soon = t - opened < 800; if (soon) opened = t; return soon }
     const erase = wire(W.keep.erase, e => { sure.hidden = false; opened = e.timeStamp; sure.scrollIntoView({ block: 'nearest' }); sure.firstChild.focus({ preventScroll: true }) }), sure = el('div', { cls: 'sure', hidden: true }, el('p', { tabindex: '-1' }, W.keep.sure), wire(W.keep.yes, e => { if (tooSoon(e)) return; try { localStorage.removeItem(KEY) } catch { /* nothing was kept */ } plan = { people: [], other: null, ask: '', agreed: [], done: false }; for (const k in drafts) delete drafts[k]; show('open', { how: 'replace' }) }), wire(W.keep.no, e => { if (tooSoon(e)) return; sure.hidden = true; erase.focus() }))
+    const first = plan.people.find(x => tel(x.t)) || plan.people[0]
     return [h1(W.keep.h), el('p', { cls: 'lead' }, W.keep.lead),
       el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2, dials(plan.people)), el('li', {}, (plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none) + ' ' + W.keep.wait, dials(backup())), plan.ask ? el('li', {}, W.keep.s4, el('q', {}, plan.ask), W.keep.after) : null),
-      el('h2', {}, W.keep.promise), el('ul', { role: 'list', cls: 'promised' }, W.never.list.map(t => el('li', {}, t))),
-      el('p', { cls: 'note' }, canSave ? W.keep.note : W.keep.unsaved), onward(W.keep.print, () => { paper(); window.print() }), wire(W.keep.picture, picture), el('p', { cls: 'hint' }, W.keep.pictureNote),
-      el('div', { cls: 'last' }, el('p', { cls: 'small' }, W.keep.where), wire(W.keep.change, () => show('who')), erase, sure, wire(W.keep.sources, () => show('sources')))]
+      canSave ? null : el('p', { cls: 'note' }, W.keep.unsaved), onward(W.keep.print, () => { paper(); window.print() }), wire(W.keep.picture, picture), first ? el('p', { cls: 'try' }, W.keep.tryit) : null,
+      drawer(W.keep.promise, [el('ul', { role: 'list', cls: 'promised' }, W.never.list.map(t => el('li', {}, t)))]), drawer(W.keep.stuck, W.keep.stuckText), drawer(W.word.q, W.word.p), drawer(W.keep.safe, [W.keep.where, W.keep.note, W.keep.pictureNote]),
+      el('div', { cls: 'last' }, wire(W.keep.change, () => show('who')), erase, sure, wire(W.keep.sources, () => show('sources')))]
   },
   help() {
     look('home', 'mist'); const out = el('div', { cls: 'report', role: 'status' }), pick = el('div', { cls: 'choices short', role: 'group', 'aria-label': W.help.where })
@@ -238,11 +190,11 @@ const SCREENS = {
       pick.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === e.currentTarget)))
       out.replaceChildren(...rows.map(([who, num, href, note]) => el('p', {}, who, num ? el('a', { href, rel: 'noreferrer noopener', target: href.startsWith('tel') ? null : '_blank' }, ...num.split(/(?=\.)(.*)/s).slice(0, 2).flatMap((x, i) => i ? [el('wbr'), x] : x)) : null, note ? el('small', {}, note) : null)))
     } }, n)))
-    const paid = el('h2', { tabindex: '-1' }, W.help.paidH)
     // a drawing of the call screen, so nobody takes this for a button that ends the call
     const screen = svg('<rect x="2" y="2" width="60" height="108" rx="10" class="case"/><path d="M20 27h24M25 38h14" class="who"/><circle cx="32" cy="84" r="15" class="end"/><g transform="translate(22.500 79) scale(.475)" class="hs">' + HANDSET + '</g>', 'screen', '0 0 64 112')
-    return [el('div', { cls: 'first' }, el('div', {}, ...[el('div', { cls: 'stop' }, screen, el('div', {}, h1(W.help.h), el('p', {}, W.help.how))), W.help.p.map(t => el('p', { cls: 'after' }, t)), el('button', { cls: 'jump', type: 'button', on: () => { paid.scrollIntoView({ behavior: still ? 'auto' : 'smooth', block: 'start' }); paid.focus({ preventScroll: true }) } }, el('span', {}, W.help.jump), svg('<path d="M12 4v15m-6-6 6 6 6-6" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'x', '0 0 24 24'))].flat())), el('p', { cls: 'label' }, W.help.then), el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.help.s[0], el('p', {}, W.help.land), dials(plan.people)), el('li', {}, W.help.s[1], dials(backup()))), el('p', { cls: 'note' }, W.help.danger),
-      paid, ps(W.help.paid), el('p', { cls: 'label' }, W.help.where), pick, out, onward(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
+    return [el('div', { cls: 'first' }, el('div', {}, el('div', { cls: 'stop' }, screen, el('div', {}, h1(W.help.h), el('p', {}, W.help.how))), fold(W.help.paidH, W.help.paid), fold(W.help.inH, W.help.inside))),
+      el('p', { cls: 'label' }, W.help.then), el('ol', { role: 'list', cls: 'steps' }, el('li', {}, W.help.s[0], el('p', {}, W.help.land), dials(plan.people)), el('li', {}, W.help.s[1], dials(backup()))), el('p', {}, W.help.msg), el('p', { cls: 'note' }, W.help.danger),
+      fold(W.help.reportH, [el('p', { cls: 'label' }, W.help.where), pick, out]), onward(W.help.done, () => depth ? history.back() : show(plan.done ? 'keep' : 'open'))]
   },
   sources() {
     look('keep', 'noon')
@@ -254,11 +206,11 @@ const SCREENS = {
 function paper() {
   const a = word('really', 90, 260, 900, 110), x = a.end + 220, b = word('them', x, 260, 110, 1200), row = (t, p) => el('div', { cls: 'row' }, el('span', {}, t), el('b', {}, p.n), el('em', { cls: p.t ? '' : 'blank' }, p.t || ''))
   const head = svg(`<path d="${a.d}"/><path d="${b.d}"/><path d="${stroke(cross, x, 260)}"/><path d="${stroke(query, b.end + 30, 250)}"/><circle cx="${b.end + 58}" cy="232" r="7" fill="#111"/>`, 'sign', '0 10 1500 380')
-  $('#paper').className = everyone().length > 3 || plan.ask.length > 70 ? 'long' : ''      // a long plan still has to fit one sheet
+  $('#paper').className = everyone().length > 3 || plan.ask.length > 70 || everyone().some(p => p.n.length > 16) ? 'long' : ''      // a long plan still has to fit one sheet
   $('#paper').replaceChildren(...[head, el('h2', {}, W.print.h), el('ol', {}, el('li', {}, W.keep.s1), el('li', {}, W.keep.s2), el('li', {}, (plan.other ? fill(W.keep.s3, plan.other.n) : W.keep.s3none) + ' ' + W.keep.wait)),
     el('div', { cls: 'rows' }, plan.people.map((p, i) => row(i ? '' : W.print.people, p)), plan.other ? row(W.print.other, plan.other) : null),
     plan.ask ? el('p', { cls: 'q' }, W.print.ask + ' ', el('b', {}, plan.ask), ' ' + W.keep.after, el('small', {}, W.print.foot)) : null,
-    el('h3', {}, W.keep.promise), el('ul', {}, W.never.list.map(t => el('li', {}, t))),
+    el('h3', {}, W.print.promised), el('ul', {}, W.never.list.map(t => el('li', {}, t))),
     el('h3', {}, W.help.paidH), el('p', {}, W.print.paid), el('div', { cls: 'rows bank' }, row(W.print.bank, { n: W.print.card, t: '' })), el('p', {}, W.print.back)].filter(Boolean))      // a skipped question would print as "null"
 }
 addEventListener('beforeprint', paper)
@@ -278,7 +230,7 @@ async function picture() {
 
 {
   const s = history.state || {}; depth = s.depth || 0                  // a reload stays on the same step
-  show(s.at === 'travel' ? 'quiet' : SCREENS[s.at] ? s.at : plan.done ? 'keep' : 'open', { how: 'replace', focus: false })
+  show(s.at === 'travel' ? 'home' : SCREENS[s.at] ? s.at : plan.done ? 'keep' : 'open', { how: 'replace', focus: false })
 }
 const awake = () => body.classList.add('awake')
 setTimeout(awake, 1600)

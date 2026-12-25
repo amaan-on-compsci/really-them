@@ -23,7 +23,6 @@ body[data-hour=noon] { --earth: #e4eadd }
 #bar { position: absolute; z-index: 3; inset-block-start: 0; inset-inline: 0; display: flex; align-items: center; gap: .5rem; padding: calc(.5rem + env(safe-area-inset-top)) .75rem .5rem; pointer-events: none }
 #bar > * { pointer-events: auto }
 #now { margin-inline-start: auto } #back svg { flex: none }
-#tag { margin-inline: auto; font: 400 min(1.0625rem, 22px)/1 "Averia Serif Libre", serif; color: var(--pale); padding: .55rem .9rem .6rem; background: #17292de0; border-radius: 3px }
 button { font: inherit; color: inherit; cursor: pointer; background: none; border: 0; -webkit-tap-highlight-color: transparent }
 .quiet { min-height: 48px; min-width: 48px; padding: .4rem .7rem; display: inline-flex; align-items: center; gap: .35rem; font-size: min(1.0625rem, 22px); color: var(--ink); background: #eef1e6d9; border-radius: 3px }
 .chev { width: 15px } [dir=rtl] .chev { transform: scaleX(-1) }
@@ -64,21 +63,17 @@ a { color: var(--red); text-underline-offset: .2em; text-decoration-thickness: 1
 
 /* opening */
 .at-open { padding: 0; justify-content: space-between }
-.at-open .moment { min-height: 100svh; justify-content: space-between; padding-block-start: calc(1rem + env(safe-area-inset-top)) }
+.at-open .moment { min-height: 100svh; justify-content: space-between; padding-block-start: calc(3.9rem + env(safe-area-inset-top)) }
 .at-open .moment::before { display: none }
 .at-open .words::before { content: ""; position: absolute; z-index: -1; inset-inline: 0; inset-block: -67px 0; pointer-events: none; background: linear-gradient(transparent, color-mix(in srgb, var(--earth) 86%, transparent) 74px, var(--earth) 136px) }
 .at-open .words { position: relative; margin: 0 -1.375rem calc(-1.75rem - env(safe-area-inset-bottom)); padding: 0 1.375rem calc(1.75rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: .75rem }
-/* where the first screen is too small for both, the way in during a call comes before the practice */
-@media (max-height: 600px) { .at-open .urgent { order: 1 } .at-open .words .go { order: 2 } .at-open .words .small { order: 3 } }
-@media (max-aspect-ratio: 105/100) { .at-open .moment { container-type: inline-size } @container (max-width: 15rem) { .at-open .words .urgent { order: -1 } } }
-@media (max-height: 480px) { .at-open .words .urgent { order: -1 } }
 /* the wire hangs in front of the fog, also on a short screen where the words come up to meet it */
 .sign { position: relative; z-index: 1; margin: 0 -1.375rem; animation: none !important }
-.title { display: block; width: 100%; max-height: 40svh; overflow: visible }
-.title .line { stroke: #1b3035; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: string 2.6s .25s cubic-bezier(.5, .1, .3, 1) both }
+.title { display: block; width: 100%; max-height: 19svh; overflow: visible }
+.title .line { stroke: #1b3035; stroke-width: 9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; animation: string 1.3s .1s cubic-bezier(.5, .1, .3, 1) both }
 body:not(.awake) .title * { animation-play-state: paused }
-.title .two { animation-delay: .75s } .title .three { animation-name: string, reveal; animation-duration: .6s, .01s; animation-delay: 1.9s }
-.dot { fill: #1b3035; animation: come .35s 2.25s both }
+.title .two { animation-delay: .35s } .title .three { animation-name: string, reveal; animation-duration: .6s, .01s; animation-delay: 1s }
+.dot { fill: #1b3035; animation: come .35s 1.3s both }
 @keyframes reveal { from { opacity: 0 } to { opacity: 1 } }
 @keyframes string { from { stroke-dashoffset: 1 } to { stroke-dashoffset: 0 } }
 .perch { cursor: pointer; pointer-events: all } .perch .body { fill: #1b3035 } .wing { fill: #4d686b; transform-origin: 8px -12px } .eye { fill: #f4f1e4 } .leg { stroke: #1b3035; stroke-width: 2 }
@@ -86,6 +81,23 @@ body:not(.awake) .title * { animation-play-state: paused }
 @keyframes hop { 0%, 86%, 100% { transform: none } 89% { transform: rotate(-9deg) } 93% { transform: rotate(6deg) } }
 .gone .bird { animation: fly 1.7s cubic-bezier(.4, 0, .8, .5) forwards } .gone .wing { animation: flap .16s infinite alternate }
 @keyframes fly { to { transform: translate(260px, -420px) scale(.5) rotate(-14deg) } } @keyframes flap { to { transform: scaleY(-1.500) } }
+
+/* what came down the caller's wire */
+.what { font: 700 1.5rem/1.2 "Averia Serif Libre", Georgia, serif; margin-block-start: .5rem; max-width: 19em; text-shadow: 0 0 3px #d3e2da, 0 0 3px #d3e2da, 0 0 4px #d3e2da, 0 0 6px #d3e2da, 0 0 9px #d3e2da, 0 0 12px #d3e2da, 0 0 18px #d3e2da }
+/* above the fade under the answers, so a short screen can't grey the last line out */
+.at-open .top { position: relative; z-index: 2 }
+@media (max-height: 720px) and (max-width: 700px) { .at-open .what { font-size: 1.28rem } .caller { padding-block: .6rem .7rem } .caller blockquote { font-size: 1.24rem } .at-open .go, .at-open .other { min-height: 56px; margin-block-start: .1rem } }
+.caller { position: relative; margin: 0 0 .2rem; padding: .85rem 1.1rem 1rem; background: #ecdf96; border-radius: 4px; box-shadow: 0 2px 0 #8f8431, 0 10px 22px #17292d2e }
+.caller::before { content: ""; position: absolute; right: 2.4rem; top: -17px; width: 26px; height: 18px; background: #ecdf96; clip-path: polygon(100% 0, 100% 100%, 0 100%) }
+.caller figcaption { font-size: 1rem } .caller blockquote { margin: .2rem 0 0; font: 700 1.42rem/1.25 "Averia Serif Libre", Georgia, serif }
+.at-open .go, .at-sent .go { padding-inline: 1.3rem 2.7rem; font-size: 1.38rem }
+/* the two answers to the pretend call weigh the same, so the choice is the visitor's */
+.at-open .go::before { clip-path: none }
+.at-open .other { min-height: 66px; margin-block-start: .5rem; font-size: 1.38rem; color: var(--pale); background: var(--ink); box-shadow: none } .at-open .other:hover { background: #21434a }
+.other { min-height: 56px; padding: .6rem 1.4rem; text-align: start; font: 700 1.25rem/1.2 "Averia Serif Libre", Georgia, serif; background: #f4f1e4b3; box-shadow: inset 0 0 0 2px var(--ink) } .other:hover { background: #f4f1e4 }
+.rule { font: 400 1.6rem/1.25 "Averia Serif Libre", Georgia, serif; color: var(--red) } .rule b { display: block; font-size: 2rem }
+.try { font-weight: 600 }
+.fold { margin: 0; border-radius: 4px; box-shadow: inset 0 0 0 2px var(--ink); background: #f4f1e480 } .fold > summary { min-height: 60px; padding: .6rem 1rem; font: 700 1.25rem/1.25 "Averia Serif Libre", Georgia, serif } .fold > summary::before { flex: none } .fold > :not(summary) { margin: 0 1rem 1rem }
 
 /* writing things down */
 form { display: flex; flex-direction: column; gap: .4rem }
@@ -112,7 +124,7 @@ details { margin-block: .3rem } details p { margin-block-start: .6rem } summary 
 .stop { display: flex; flex-wrap: wrap; align-items: center; gap: min(1rem, 18px) } .stop > div { flex: 1 1 11rem } .stop h1 { font-size: clamp(min(2rem, 14vw), 9.8vw, 3.1rem); line-height: 1.02; color: #b3331c; margin-block-end: .4rem } .stop p { font-weight: 600; line-height: 1.38 }
 /* with very large text there is only room for hanging up and "I already paid", so those two come first */
 .first { container-type: inline-size } .first > div { display: flex; flex-direction: column; gap: .8rem }
-@container (max-width: 14rem) { .stop { gap: 0 } .stop h1 { font-size: 12.4vw; margin-block-end: .2rem } .stop p { font-size: 1rem; line-height: 1.28 } .first .jump { font-size: 1rem; line-height: 1.2; min-height: 0; padding: .4rem .6rem; gap: .3rem } .first > div { gap: .4rem } .first .jump ~ p, .first p.after { order: 1 } }
+@container (max-width: 14rem) { .stop { gap: 0 } .stop h1 { font-size: 12.4vw; margin-block-end: .2rem } .stop p { font-size: 1rem; line-height: 1.28 } .first .fold > summary { font-size: 1rem; line-height: 1.2; min-height: 48px; padding: .4rem .6rem } .first > div { gap: .4rem } }
 .screen { flex: none; width: 72px } @media (max-height: 780px) { @container (max-width: 14rem) { .screen { display: none } } } .case { fill: var(--ink) } .who { fill: none; stroke: #f4f1e499; stroke-width: 4; stroke-linecap: round } .end { fill: #d23a1f } .hs { color: var(--pale); fill: var(--pale) }
 .lead { font: 400 1.3rem/1.35 "Averia Serif Libre", serif; color: var(--red) }
 .steps { counter-reset: s; display: grid; gap: .9rem; margin-block-start: .3rem }
@@ -147,6 +159,7 @@ q { display: block; quotes: none; color: var(--red) }
   .at-open .moment { justify-content: center; gap: 2rem; padding-block: 2rem } .at-open .moment::before { display: block; opacity: .72 } .at-open .words { margin: 0; padding: 0 } .at-open .words::before { display: none }
   .sign { margin-inline: -1rem 0 } .title { max-height: 46svh; width: auto }
   .go { width: auto; align-self: flex-start; min-width: 19rem }
+  .at-open .go { width: 100%; align-self: stretch }
 }
 .plain #names { display: none }
 #paper { display: none }
@@ -165,5 +178,5 @@ q { display: block; quotes: none; color: var(--red) }
   #paper ol { padding-left: 10mm; margin: 0; font: 400 18pt/1.4 "Averia Serif Libre", serif } #paper ol li:first-child { font-weight: 700; font-size: 25pt }
   #paper .rows { margin-top: 3mm } .row span { white-space: nowrap } .row { display: grid; grid-template-columns: 37mm 1.3fr 1fr; column-gap: 3mm; align-items: end; padding: 1.7mm 0; border-bottom: .3mm solid #111; font-size: 14pt; break-inside: avoid } .row b { font: 700 17pt/1.1 "Averia Serif Libre", serif } .row em { font-style: normal; font-size: 15pt } 
   #paper .q { margin-top: 5mm; font-size: 14pt } #paper .q small { display: block; color: #333; font-size: 11pt } #paper ul { padding-left: 6mm; margin: 0 } #paper .bank { margin: 0 0 2mm } #paper .bank b { font: 400 11pt/1.3 "Atkinson Hyperlegible Next", sans-serif; color: #333 } #paper .bank .row { grid-template-columns: 22mm 32mm 1fr; padding-top: 4mm }
-  #paper.long { font-size: 12pt; line-height: 1.32 } #paper.long .sign { width: 52%; margin-bottom: 2mm } #paper.long ol { font-size: 16pt; line-height: 1.32 } #paper.long ol li:first-child { font-size: 21pt } #paper.long .row { padding: 1.1mm 0 } #paper.long .rows { margin-top: 2mm } #paper.long .q { margin-top: 3mm } #paper.long h3 { margin: 3mm 0 1mm } #paper h3, #paper p { break-inside: avoid }
+  #paper.long { font-size: 12pt; line-height: 1.32 } #paper.long .sign { width: 40%; margin-bottom: 1mm } #paper.long ol { font-size: 16pt; line-height: 1.32 } #paper.long ol li:first-child { font-size: 21pt } #paper.long .row { padding: 1.1mm 0 } #paper.long .rows { margin-top: 2mm } #paper.long .q { margin-top: 3mm } #paper.long h3 { margin: 3mm 0 1mm } #paper h3, #paper p { break-inside: avoid }
 }

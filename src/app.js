@@ -11,9 +11,23 @@ let canSave = true
 let plan = { people: [], other: null, ask: '', agreed: [], done: false }
 try { plan = Object.assign(plan, JSON.parse(localStorage.getItem(KEY) || '{}')) } catch { canSave = false }
 function save() { try { localStorage.setItem(KEY, JSON.stringify(plan)); canSave = true } catch { canSave = false } }
-const ascii = n => (n || '').replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, d => (d.charCodeAt(0) - (d < '\u06f0' ? 0x660 : d < '\u0966' ? 0x6f0 : 0x966)))
-// "+44 (0)20" is dialled without the 0, and two numbers in one box are no number at all
-const tel = n => { const t = ascii(n).trim().replace(/^((?:\+|00|011)[\d\s.-]*)\(\s*0\s*\)/, '$1'), d = t.replace(/\D/g, ''); if (t.split('/').filter(x => x.replace(/\D/g, '').length > 5).length > 1) return ''; return /^\+?[\d\s().\/-]+$/.test(t) && d.length > 2 && d.length < 16 ? (t[0] === '+' ? '+' : '') + d : '' }
+// Some contact apps copy invisible marks along. Each becomes a space, so two numbers never run together.
+const seen = n => (n || '').replace(/[\u00ad\u061c\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, ' ')
+const ascii = n => seen(n).replace(/[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g, d => (d.charCodeAt(0) - (d < '\u06f0' ? 0x660 : d < '\u0966' ? 0x6f0 : 0x966)))
+const digits = t => t.replace(/\D/g, '')
+// What the button dials, or nothing when in doubt: two numbers in one box, an extension, or a number that was cut off
+// (the box takes 80 characters, a number has fewer than 40). "+44 (0)20" is dialled without the 0.
+function tel(n) {
+  const t = ascii(n).trim().replace(/^((?:\+|00|011)[\d\s.-]*)\(\s*0\s*\)/, '$1'), d = digits(t)
+  if (!/^\+?[\d\s().\/-]+$/.test(t) || t.length > 39 || d.length < 3) return ''
+  const abroad = t[0] === '+' ? d : /^(0011|00|011)[1-9]/.test(d) ? d.replace(/^(0011|00|011)/, '') : ''
+  const two = by => t.split(by).filter(x => digits(x).length > 5).length > 1       // "+44 7911 - 123456" is one number
+  if (two('/') || (!abroad && two(/\s-+\s/)) || digits(t.slice(0, Math.max(0, t.lastIndexOf('(')))).length > 5) return ''
+  if (abroad ? abroad.length > (/^1/.test(abroad) ? 11 : /^(44|91)/.test(abroad) ? 12 : /^(43|49|62)/.test(abroad) ? 14 : 13) : d.length > (/^08/.test(d) ? 13 : 12)) return ''
+  const g = t.match(/\d+/g), half = g.length / 2, size = l => l.map(x => x.length).join()      // "12 34 56 12 35 57"
+  if (!abroad && g.length > 2 && g[0] === g[half] && d.length > 11 && size(g.slice(0, half)) === size(g.slice(half))) return ''
+  return (t[0] === '+' ? '+' : '') + d
+}
 
 // ---------- small builders ----------
 function el(tag, props = {}, ...kids) {
@@ -100,6 +114,8 @@ function show(name, { how = 'push', focus = true, top = 0 } = {}) {
 }
 addEventListener('popstate', e => { const s = e.state || {}; depth = s.depth || 0; const to = SCREENS[s.at] ? s.at : 'open'; show(to === 'travel' ? 'quiet' : to, { how: 'pop', top: s.top || 0 }) })
 $('#back').append(svg('<path d="M14 4 6 12l8 8" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round"/>', 'chev', '0 0 20 24'), W.back); $('#now').textContent = W.now; $('#tag').textContent = W.tag
+// erased in one tab is erased in every tab, or the next change in the other one would save it again
+addEventListener('storage', e => { let left = null; try { left = localStorage.getItem(KEY) } catch { return } if ((e.key === KEY || e.key === null) && !left) { plan = { people: [], other: null, ask: '', agreed: [], done: false }; for (const k in drafts) delete drafts[k]; if (here === 'help') main.querySelectorAll('.dials').forEach(e => e.remove()); else show('open', { how: 'replace' }) } })
 $('#back').onclick = () => history.back()
 $('#now').onclick = () => show('help')
 
@@ -114,11 +130,11 @@ function title() {
 // a name and a number, with the phone's own contact list where the browser has one
 function personForm(words, done, { value = {}, label } = {}) {
   const name = el('input', { id: 'n', type: 'text', autocomplete: 'off', autocapitalize: 'words', maxlength: '40', enterkeyhint: 'next', value: value.n || '' })
-  const num = el('input', { id: 't', type: 'tel', autocomplete: 'off', maxlength: '24', enterkeyhint: 'done', value: value.t || '', 'aria-describedby': 'hint' })
+  const num = el('input', { id: 't', type: 'tel', autocomplete: 'off', maxlength: '80', enterkeyhint: 'done', value: seen(value.t), 'aria-describedby': 'hint' })
   const me = here, d = drafts[me] || value, bad = el('p', { cls: 'hint warn', role: 'alert', id: 'bad' })
   name.value = d.n || ''; num.value = d.t || ''
   const submit = () => {
-    const n = name.value.trim(), t = num.value.trim(); if (!n) { bad.textContent = W.who.need; name.focus(); return false }
+    const n = name.value.trim(), t = seen(num.value).trim(); if (!n) { bad.textContent = W.who.need; name.focus(); return false }
     if (t && !tel(t)) { bad.textContent = W.who.bad; num.setAttribute('aria-invalid', 'true'); num.focus(); return false }
     delete drafts[me]; done({ n, t }); return true
   }

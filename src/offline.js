@@ -10,5 +10,7 @@ addEventListener('fetch', e => {
   if (LASTING.test(new URL(e.request.url).pathname)) return e.respondWith(copy().then(r => r || fetch(e.request).then(n => { if (n.ok) { const mine = n.clone(); caches.open(NAME).then(c => c.put(e.request, mine)) } return n })))
   // a server that takes the call and never answers must not leave the page blank: after three seconds the copy opens, if there is one
   const slow = new Promise(done => setTimeout(() => copy().then(r => r && done(r)), 3000))
-  e.respondWith(Promise.race([slow, fetch(e.request).then(async r => (r.status >= 500 && await copy()) || r, async () => (await copy()) || Response.error())]))
+  // the whole page has to arrive, not only its first bytes, before it counts as an answer
+  const whole = async r => e.request.mode === 'navigate' && r.ok && !r.redirected ? new Response(await r.blob(), r) : r
+  e.respondWith(Promise.race([slow, fetch(e.request).then(async r => (r.status >= 500 && await copy()) || whole(r)).catch(async () => (await copy()) || Response.error())]))
 })
